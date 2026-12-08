@@ -1,0 +1,7 @@
+[
+  {
+    "type": "remote_mcp",
+    "name": "exa",
+    "config": { "remoteMcp": { "url": "https://mcp.exa.ai/mcp" } }
+  }
+]

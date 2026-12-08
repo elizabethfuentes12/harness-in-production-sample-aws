@@ -1,0 +1,15 @@
+{
+  "platformVersion": "V2",
+  "networkMode": "PUBLIC",
+  "filesystemConfigurations": [
+    {
+      "s3FilesAccessPoint": {
+        "accessPointArn": "<AccessPointArn output of the s3files stack>",
+        "mountPath": "/mnt/s3files"
+      }
+    }
+  ],
+  "envVars": [
+    { "name": "SKILLS_DIR", "value": "/mnt/s3files/skills" }
+  ]
+}

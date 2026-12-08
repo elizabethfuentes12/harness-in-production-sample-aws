@@ -1,0 +1,50 @@
+# AGENTS.md
+
+Public sample for the YouTube video "Deploying Agents to The Cloud with Amazon Bedrock AgentCore Runtime" (Elizabeth Fuentes). Order (Eli, 7-Dec-2026): 1 managed harness (no agent code, memory explained), 2 own agent on Runtime, 3 add AgentCore Memory, 4 skills on S3 Files with no VPC, 5 built-in observability. The README is the step-by-step guide and follows the video's story; keep both in sync.
+
+## Structure
+
+| Path | What it is |
+|---|---|
+| `README.md` | The steps, with every command. Headings are questions (AEO) |
+| `agent/agent.py` | Step 2 (your own agent): `create_agent(session_manager=None, skills_dir=...)`, a plain Strands agent that runs on a laptop |
+| `agent/customer_service_tools.py`, `agent/skills/` | Copied unchanged from `aws-samples/sample-strands-agents-hands-on-workshop` `samples/05-deploy` |
+| `agent/system-prompt.md` | The customer service instructions, used by `agent.py` |
+| `steps/2-runtime/main.py` | `BedrockAgentCoreApp` + `@app.entrypoint`, one module-level agent per microVM (session) |
+| `steps/3-memory/main.py` | Step 2 + `connect_memory(actor_id, session_id)`; agent created on the first request |
+| `steps/4-s3-files/main.py` | Step 3 + `skills_dir=os.environ["SKILLS_DIR"]` (a test enforces that this is the only change) |
+| `harness/system-prompt.md`, `harness/tools.json` | Part 1: the product assistant instructions and its tool (remote MCP, Exa) |
+| `harness/invoke.py` | Part 1 memory test: `InvokeHarness` (boto3) with `actorId`, because the CLI sends no actor ID to a harness (`--user-id` is `runtimeUserId`, checked in CLI 1.6.0) |
+| `infra/s3files.yaml`, `infra/runtime-s3files.json` | Step 4: bucket, S3 Files role, file system, access point; runtime fields for `agentcore.json` |
+| `walkthrough.ipynb` | Every README command, part by part, for copy and paste (generated: `python scripts/build_notebook.py`; a test fails if it is stale) |
+| `tests/` | Unit tests, no AWS calls |
+
+## Commands
+
+```bash
+uv run --project agent --with pytest --with pyyaml pytest   # 24 tests
+uvx ruff check agent steps tests harness scripts && uvx ruff format --check agent steps tests harness scripts
+python scripts/build_notebook.py   # after any README change
+uvx cfn-lint infra/s3files.yaml
+```
+
+Deploy and run: follow `README.md` (AgentCore CLI >= 1.6.0, `AWS_REGION=us-east-1`).
+
+## Dependencies
+
+Tested with strands-agents 1.69.0, bedrock-agentcore 1.30.0, aws-opentelemetry-distro 0.21.0, botocore 1.44.20, Python 3.13, AgentCore CLI and @aws/agentcore-cdk 1.6.0. No secrets or account IDs in the repo.
+
+## Conventions and gotchas
+- Long-term memory extraction is asynchronous; the docs say it "may take a minute or more". Only events created after a strategy is ACTIVE are extracted. Say "extraction", not embedding or indexing.
+
+- Simple code for a video: every line is explained on screen. No helpers or wrappers; the CLI does the infrastructure (memory, S3 Files IAM, observability).
+- `bedrock-agentcore` 1.30.0 needs botocore >= 1.44.15, so the CLI 1.6.0 template pin `botocore[crt] ~= 1.43.0` is left out of `agent/pyproject.toml` (it makes the dependencies unsolvable).
+- The CLI sets `MEMORY_<NAME uppercased>_ID` on runtimes; the memory must be named `CustomerMemory` for `MEMORY_CUSTOMERMEMORY_ID`. Retrieval namespaces `/users/{actorId}/facts` and `/users/{actorId}/preferences` are the CLI defaults for SEMANTIC and USER_PREFERENCE; the SDK fills `{actorId}`.
+- `AgentSkills` loads filesystem skills when the `Agent` is created (per session), so an edited skill in S3 applies to the next new session.
+- Each session is its own microVM, so a module-level agent is one session's agent (step 1); with memory it is created on the first request (step 2). `actor_id` comes from the payload in this demo only. Steering rule from the workshop was removed: not part of the story.
+- S3 Files mount in PUBLIC mode needs `platformVersion: V2`; the CLI validates it and the CDK grants `s3files:*` mount actions scoped to the access point. PUBLIC mode is Preview.
+- Copy only the agent files into the CLI project (`cp -R ../agent/{...}`), then one `steps/<n>/main.py` as `main.py`. Tests check the README copy list and the step order.
+
+## State (7-Dec-2026)
+
+Restructured so the code grows with the video: harness first, then the agent and one `main.py` per Runtime step (`steps/2-runtime`, `3-memory`, `4-s3-files`). 21 unit tests, ruff and cfn-lint pass. Validated offline with AgentCore CLI 1.6.0: `create`, `add runtime`, `add memory`, the `jq` edit and `build` for steps 1, 2 and 3; step 1 `main.py` served `GET /ping` → `Healthy` locally. **Nothing deployed or invoked in AWS yet.** Not committed or pushed.

@@ -1,0 +1,17 @@
+# AgentCore CLI projects created by the README steps (each has its own git repo and secrets file)
+StoreHarness/
+CustomerService/
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+agent/uv.lock
+# Local secrets and scratch files
+.env
+.env.local
+SKILL.md.bak
+.DS_Store
+
+# Video script and teleprompter (private, not published)
+_video/
