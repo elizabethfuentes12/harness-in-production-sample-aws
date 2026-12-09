@@ -4,7 +4,7 @@ Standing an agent up locally is fast. Production is where the work explodes: the
 
 | Part | Code | What you add | What you see |
 |---|---|---|---|
-| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `harness/tools.json` | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
+| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `harness/system-prompt.md`, `harness.yaml` tools | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
 | [2. Your own agent on Runtime](#how-do-i-deploy-my-own-agent-to-agentcore-runtime) | `agent/agent.py`, `steps/2-runtime/main.py` | `BedrockAgentCoreApp` and an entrypoint | Sarah (`C-1001`) asks about her orders in the cloud; a new session forgets her |
 | [3. Memory](#how-does-my-agent-remember-a-customer-across-sessions) | `steps/3-memory/main.py` | AgentCore Memory, isolated by actor ID and session ID | A new session recalls Sarah's preference; Mike (`C-1002`) has none |
 | [4. S3 Files](#how-do-i-change-a-skill-without-redeploying) | `steps/4-s3-files/main.py` | Skills on an S3 Files mount, no VPC | The support team edits a skill in S3; the next session follows it |
@@ -56,11 +56,26 @@ An agent is a model plus its harness: the loop, the tools, the memory and the en
 This sample uses the AgentCore CLI. You can also use the AgentCore console, the AWS SDKs, or infrastructure as code (AWS CloudFormation, AWS CDK, Terraform; see the [infrastructure as code samples](https://github.com/awslabs/agentcore-samples/tree/main/04-infrastructure-as-code)).
 
 ```bash
-agentcore create --name StoreHarness --template empty
+agentcore create --name StoreHarness
 cd StoreHarness
-agentcore add harness --name store \
-  --system-prompt "$(cat ../harness/system-prompt.md)" \
-  --tools "$(cat ../harness/tools.json)"
+agentcore add harness --name store
+cp ../harness/system-prompt.md app/store/system-prompt.md   # or write the instructions in that file
+```
+
+`agentcore add harness` adds the harness to `agentcore/agentcore.json` and writes `app/store/system-prompt.md` (a generic "You are a helpful assistant") and `app/store/harness.yaml` (model, tools, memory and the other settings, each with a commented example). In `app/store/harness.yaml`, replace `tools: []` with the web search MCP server (the same tool as `harness/tools.json`):
+
+```yaml
+tools:
+  - type: remote_mcp
+    name: exa
+    config:
+      remoteMcp:
+        url: https://mcp.exa.ai/mcp
+```
+
+The same file holds skills, environment variables, invocation limits, VPC networking and file system mounts, session timeouts and a custom JWT authorizer. Managed memory is on by default (`memory: managedMemoryConfiguration: {}`). Then deploy and invoke:
+
+```bash
 agentcore deploy
 agentcore invoke --harness store --session-id "$(uuidgen)" \
   --prompt "Does a USB-C hub work with a MacBook Air? Search the web and cite your source."

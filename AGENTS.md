@@ -47,6 +47,8 @@ Tested with strands-agents 1.69.0, bedrock-agentcore 1.30.0, aws-opentelemetry-d
 
 ## Verified in AWS (8-Dec-2026, part 1 only)
 
+- Part 1 flow (video and README): `agentcore create --name StoreHarness` (no `--template`: `empty` is the default), `agentcore add harness --name store`, then write the instructions into `app/store/system-prompt.md` and replace `tools: []` in `app/store/harness.yaml`. `harness/system-prompt.md` and `harness/tools.json` stay as the reference text.
+
 Part 1 ran for real with CLI 1.6.0 in a demo account, us-east-1:
 - `agentcore deploy` prints: created default deployment target, verifying AWS account, synthesizing CloudFormation templates, checking deployed workload build modes, enabling CloudWatch Transaction Search, `bootstrapping aws://...` (only if CDKToolkit is missing or older than version 30), deploying `AgentCore-StoreHarness-default` (about 4 minutes), `deployed project 'StoreHarness' to target 'default'`.
 - `agentcore invoke --harness` prints JSON (`transcript[]`); `| jq -r '.transcript[1:][] | .name // .text'` shows the tool name (`exa_web_search_exa`, Exa works with no key) and the answer.
