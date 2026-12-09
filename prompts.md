@@ -33,7 +33,7 @@ In Claude Code, install the plugin instead: `/plugin install aws-agents@claude-p
 
 ## What to ask
 
-Ask for the result; the assistant runs the AgentCore CLI commands of the [README](README.md). When it adds the runtime, the CLI writes `app/<runtime>/AGENTS.md`, instructions for coding agents, and the assistant follows it. Review every command before you approve it: `agentcore deploy` and `aws cloudformation deploy` create resources in your account. The code in `steps/` is the reference result.
+Ask for the result; the assistant runs the AgentCore CLI commands of the [README](README.md). Review every command before you approve it: `agentcore deploy` and `aws cloudformation deploy` create resources in your account. The code in `steps/` is the reference result.
 
 | Part | Prompt | Reference |
 |---|---|---|
