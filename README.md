@@ -70,12 +70,12 @@ cd ..
 
 The harness also gets managed AgentCore Memory, which lets it remember a user after a session ends. **Short-term memory** keeps the events of one conversation; **long-term memory** extracts what lasts, like facts and preferences. AgentCore Memory isolates both by two IDs: the **actor** (the user) and the **session** (the conversation). Events are stored under the actor ID and session ID; long-term records under the actor ID.
 
-To test it across sessions, the harness needs the actor ID. The AgentCore CLI sends none (its `--user-id` is separate from the memory actor ID), so `harness/invoke.py` calls `InvokeHarness` from the AWS SDK with `actorId`, as the [harness memory docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) do. Use the harness ARN that `agentcore status --json` printed:
+To test it across sessions, the harness needs the actor ID. The AgentCore CLI sends none (its `--user-id` is separate from the memory actor ID), so `harness/invoke.py` calls `InvokeHarness` from the AWS SDK with `actorId`, as the [harness memory docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) do. It needs the harness ARN, which `agentcore status --json` prints:
 
 ```bash
-export HARNESS_ARN=<harness ARN from agentcore status --json>
+export HARNESS_ARN=$(cd StoreHarness && agentcore status --json | jq -r '.resources[0].arn')
 uv run --project agent python harness/invoke.py sarah sarah-laptop-session-0000000000000001 \
-  "I use a MacBook Air with only USB-C ports. Please remember that."
+  "I use a MacBook Air with only USB-C ports."
 ```
 
 Long-term memory extraction is an asynchronous process that runs in the background: it may take a minute or more before a new conversation is available ([save and retrieve insights](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-saving-and-retrieving-insights.html)). Then ask in a new session as Sarah, and as Mike:
@@ -87,7 +87,12 @@ uv run --project agent python harness/invoke.py mike mike-hub-session-0000000000
   "Which USB-C hub should I buy for my laptop?"
 ```
 
-Sarah's new session knows her laptop. Mike's doesn't: memory is isolated by actor ID.
+Sarah's new session knows her laptop. Mike's doesn't: memory is isolated by actor ID. The harness's managed memory has two strategies, semantic facts under `/actors/{actorId}/facts/` and session summaries; to see what was extracted for Sarah:
+
+```bash
+aws bedrock-agentcore list-memory-records --memory-id <memory ID from aws bedrock-agentcore-control get-harness> \
+  --namespace /actors/sarah/facts/ --query 'memoryRecordSummaries[].content.text'
+```
 
 The harness reaches tools through MCP servers, AgentCore Gateway or built-in tools. An agent you already have, with its own tools in code, goes to AgentCore Runtime: parts 2 to 4.
 
@@ -184,7 +189,7 @@ Docs: [get started with the AgentCore CLI](https://docs.aws.amazon.com/bedrock-a
 
 ## How does my agent remember a customer across sessions?
 
-Add the same AgentCore Memory the harness had (part 1). Here the actor is the customer. Long-term records live under the actor ID (`/users/{actorId}/facts`, `/users/{actorId}/preferences`).
+Add AgentCore Memory, which the harness had in part 1. Here the actor is the customer. Long-term records live under the actor ID (`/users/{actorId}/facts`, `/users/{actorId}/preferences`).
 
 `steps/3-memory/main.py` is part 2 plus a session manager. The agent is created on the first request of the session, because the memory needs the actor ID (from the payload) and the session ID (from the request context):
 

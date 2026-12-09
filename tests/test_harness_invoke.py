@@ -29,7 +29,7 @@ def test_sends_actor_and_session_and_prints_the_answer(monkeypatch, capsys):
             }
 
     monkeypatch.setenv("HARNESS_ARN", "arn:aws:bedrock-agentcore:us-east-1:111111111111:harness/store-abcdefghij")
-    monkeypatch.setattr(module.boto3, "client", lambda service: FakeClient())
+    monkeypatch.setattr(module.boto3, "client", lambda service, **kwargs: FakeClient())
 
     module.ask("sarah", "sarah-hub-session-00000000000000001", "Which USB-C hub should I buy?")
 
