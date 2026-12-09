@@ -38,7 +38,19 @@ Ask for the result; the assistant runs the AgentCore CLI commands of the [README
 | Part | Prompt | Reference |
 |---|---|---|
 | 2 | `Deploy my agent in agent/ to AgentCore Runtime, without memory for now.` (then, if its `main.py` creates the agent inside the entrypoint: `In agent/main.py, create the agent once when the file loads, so each session keeps its conversation. Then redeploy.`) | `steps/2-runtime/main.py` |
-| 3 | `Add AgentCore Memory to my agent, so it remembers each customer's facts and preferences across sessions. The customer is the actor.` | `steps/3-memory/main.py` |
-| 4 | `Move my agent's skills to S3 Files, with no VPC, using the CloudFormation template in infra/.` | `steps/4-s3-files/main.py`, `infra/runtime-s3files.json` |
+| 3 | `Add AgentCore Memory to my agent, so it remembers each customer's facts and preferences across sessions. The customer is the actor. Then redeploy.` | `steps/3-memory/main.py` |
+| 4 | `Move my agent's skills to S3 Files, with no VPC, using the CloudFormation template in infra/. Then redeploy.` | `steps/4-s3-files/main.py`, `infra/runtime-s3files.json` |
 
 Then test each part yourself, as the README shows (the Sarah and Mike invocations, and the support-team skill change in part 4).
+
+## What Kiro produced in the video
+
+The assistant picks its own names and code, so your result can differ from `steps/`. In the recording (Kiro with the Agent Toolkit for AWS, AgentCore CLI 1.6.0, December 2026):
+
+| Part | What Kiro did |
+|---|---|
+| 2 | Created the project with `agentcore create` in a temporary folder and copied `agentcore/` into the workspace; project `storeagent`, runtime `agent` (CodeZip, `codeLocation: agent`), `agent/main.py`. Its first `main.py` created the agent inside the entrypoint; the follow-up prompt moved `agent = create_agent()` to module level. |
+| 3 | Memory `StoreMemory` in `agentcore.json` (`SEMANTIC` and `USER_PREFERENCE`, namespaces `/users/{actorId}/facts` and `/users/{actorId}/preferences`). `main.py` reads `customer_id` from the payload as the actor and creates the agent per request with `AgentCoreMemorySessionManager`. Invoke with `{"customer_id": "C-1001", "prompt": "..."}`. |
+| 4 | Deployed `infra/s3files.yaml` as stack `store-agent-s3files`, uploaded the skills to `customer-agent/skills/`, and added `platformVersion: V2`, `networkMode: PUBLIC`, the S3 Files mount at `/mnt/s3files` and `SKILLS_DIR=/mnt/s3files/skills` to the runtime. No change to the agent code: `agent/agent.py` already reads `SKILLS_DIR`. |
+
+To remove what the video created: `agentcore remove all --yes && agentcore deploy --yes` in the project folder, then `aws cloudformation delete-stack --stack-name store-agent-s3files` (the bucket is kept; empty and delete it in the S3 console).
