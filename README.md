@@ -276,7 +276,7 @@ Docs: [file system configurations for AgentCore Runtime](https://docs.aws.amazon
 
 ## How do I see what my agent did?
 
-Nothing to add. `agentcore deploy` runs your agent with OpenTelemetry instrumentation and turns on CloudWatch Transaction Search.
+No tracing code to add, but one dependency must be in place before the deploy. Strands emits OpenTelemetry traces on its own; AgentCore collects them only when the AWS Distro for OpenTelemetry (ADOT) is in the agent's dependencies. `agent/pyproject.toml` already lists `aws-opentelemetry-distro`, so `agentcore deploy` runs the agent under ADOT and turns on CloudWatch Transaction Search. For LangChain, LlamaIndex, CrewAI or the OpenAI Agents SDK, see [third-party frameworks on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/acv-third-party-frameworks-on-runtime.html).
 
 ```bash
 agentcore traces runtime list --since 2h
