@@ -1,6 +1,6 @@
 # Harness in production: deploy agents to the cloud with Amazon Bedrock AgentCore
 
-Standing an agent up locally is fast. Production is where the work explodes: the moment it has to serve more than one user, it needs concurrency, isolation, identity, state and scaling. This repository deploys a customer service agent for an online electronics store to [Amazon Bedrock AgentCore](https://aws.amazon.com/bedrock/agentcore/) in two ways: as a managed harness with no agent code (part 1), and as your own agent on AgentCore Runtime (parts 2 to 4, each adding one thing to the code of the part before). Part 5 shows the built-in observability.
+Standing an agent up locally is fast. Production is where the work explodes: the moment it has to serve more than one user, it needs concurrency, isolation, identity, state and scaling. This repository deploys a customer service agent for an online electronics store to [Amazon Bedrock AgentCore](https://aws.amazon.com/bedrock/agentcore/) in two ways: as a managed harness with no agent code (part 1), and as your own agent on AgentCore Runtime (parts 2 to 4, each adding one thing to the code of the part before). Part 5 shows the built-in observability. Parts 2 to 4 can also be run by a coding assistant (Kiro, Claude Code): the prompts are in [`prompts.md`](prompts.md), and the assistant runs the same AgentCore CLI commands shown here.
 
 | Part | Code | What you add | What you see |
 |---|---|---|---|
@@ -14,6 +14,7 @@ Standing an agent up locally is fast. Production is where the work explodes: the
 
 ```text
 walkthrough.ipynb            every command of this README, part by part, to copy into a terminal
+prompts.md                   parts 2 to 4 as prompts for a coding assistant (Kiro, Claude Code)
 harness/system-prompt.md     part 1: the product assistant's instructions
 harness/tools.json           part 1: the harness tool (a remote MCP server)
 harness/invoke.py            part 1: invoke the harness with an actor ID (AWS SDK) to test memory
