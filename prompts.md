@@ -1,29 +1,44 @@
-# Prompts for your coding assistant
+# Use a coding assistant for parts 2 to 4
 
-Parts 2 to 4 of the walkthrough can be run by a coding assistant (the video uses Kiro; Claude Code works the same way). You ask for the result; the assistant runs the AgentCore CLI commands of the [README](README.md) for you. When it adds the runtime, the CLI writes `app/<runtime>/AGENTS.md`, instructions for coding agents (entrypoint in `main.py` with `BedrockAgentCoreApp` and `@app.entrypoint`, dependencies in `pyproject.toml`, resource IDs such as `MEMORY_<NAME>_ID` from environment variables), and the assistant follows it.
+Parts 2 to 4 of the walkthrough can be run by a coding assistant. The video uses Kiro with the [Agent Toolkit for AWS](https://aws.amazon.com/products/developer-tools/agent-toolkit-for-aws), which gives a coding agent "the tools, knowledge, and guardrails to build production-ready infrastructure on AWS" and fetches current AWS documentation, so it knows services newer than its training data, such as Amazon Bedrock AgentCore.
 
-Run the assistant from the repository root, with AWS credentials and `AWS_REGION=us-east-1` in the shell. Review every command before you approve it: `agentcore deploy` and `aws cloudformation deploy` create resources in your account. The code in `steps/` is the reference result of each prompt. Part 1 (managed harness) is done by hand, so you learn the commands first.
+## Install the Agent Toolkit for AWS in Kiro
 
-## Part 2: deploy my own agent
+Prerequisites: [uv](https://docs.astral.sh/uv/) and AWS credentials. Add the AWS MCP Server to `~/.kiro/settings/mcp.json` (from the [official getting started](https://aws.amazon.com/products/developer-tools/agent-toolkit-for-aws); check it for the current proxy version):
 
-```text
-Deploy the agent in the agent folder to AgentCore Runtime, on platform version V2, and show me main.py before you deploy.
+```json
+{
+  "mcpServers": {
+    "aws-mcp": {
+      "command": "uvx",
+      "timeout": 100000,
+      "transport": "stdio",
+      "args": [
+        "mcp-proxy-for-aws@1.6.3",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--metadata", "AWS_REGION=us-east-1"
+      ]
+    }
+  }
+}
 ```
 
-Reference: `steps/2-runtime/main.py`. Then test it (README, part 2).
+Then install the skills:
 
-## Part 3: add AgentCore Memory
-
-```text
-Add AgentCore Memory to my agent, so it remembers each customer's facts and preferences across sessions. The customer is the actor. Show me the diff before you deploy.
+```bash
+npx skills add aws/agent-toolkit-for-aws/skills
 ```
 
-Reference: `steps/3-memory/main.py`.
+In Claude Code, install the plugin instead: `/plugin install aws-agents@claude-plugins-official` (skills for building AI agents with Amazon Bedrock and AgentCore). See the [Agent Toolkit for AWS repository](https://github.com/aws/agent-toolkit-for-aws) for other assistants.
 
-## Part 4: skills on S3 Files
+## What to ask
 
-```text
-Move my agent's skills to S3 Files, with no VPC, using the CloudFormation template in infra/. Show me agentcore.json and the diff before you deploy.
-```
+Ask for the result; the assistant runs the AgentCore CLI commands of the [README](README.md). When it adds the runtime, the CLI writes `app/<runtime>/AGENTS.md`, instructions for coding agents, and the assistant follows it. Review every command before you approve it: `agentcore deploy` and `aws cloudformation deploy` create resources in your account. The code in `steps/` is the reference result.
 
-Reference: `steps/4-s3-files/main.py`, `infra/runtime-s3files.json`. Then change the skill yourself, as the support team (README, part 4).
+| Part | Prompt | Reference |
+|---|---|---|
+| 2 | `Deploy my agent in agent/ to AgentCore Runtime.` | `steps/2-runtime/main.py` |
+| 3 | `Add AgentCore Memory to my agent, so it remembers each customer's facts and preferences across sessions. The customer is the actor.` | `steps/3-memory/main.py` |
+| 4 | `Move my agent's skills to S3 Files, with no VPC, using the CloudFormation template in infra/.` | `steps/4-s3-files/main.py`, `infra/runtime-s3files.json` |
+
+Then test each part yourself, as the README shows (the Sarah and Mike invocations, and the support-team skill change in part 4).
