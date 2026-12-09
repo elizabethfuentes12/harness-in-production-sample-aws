@@ -37,7 +37,7 @@ Ask for the result; the assistant runs the AgentCore CLI commands of the [README
 
 | Part | Prompt | Reference |
 |---|---|---|
-| 2 | `Deploy my agent in agent/ to AgentCore Runtime.` | `steps/2-runtime/main.py` |
+| 2 | `Deploy my agent in agent/ to AgentCore Runtime, without memory for now.` (then, if its `main.py` creates the agent inside the entrypoint: `In agent/main.py, create the agent once when the file loads, so each session keeps its conversation. Then redeploy.`) | `steps/2-runtime/main.py` |
 | 3 | `Add AgentCore Memory to my agent, so it remembers each customer's facts and preferences across sessions. The customer is the actor.` | `steps/3-memory/main.py` |
 | 4 | `Move my agent's skills to S3 Files, with no VPC, using the CloudFormation template in infra/.` | `steps/4-s3-files/main.py`, `infra/runtime-s3files.json` |
 
