@@ -15,7 +15,7 @@ import boto3
 
 
 def ask(actor_id, session_id, prompt):
-    client = boto3.client("bedrock-agentcore")
+    client = boto3.client("bedrock-agentcore", region_name=os.environ.get("AWS_REGION"))
     response = client.invoke_harness(
         harnessArn=os.environ["HARNESS_ARN"],
         actorId=actor_id,

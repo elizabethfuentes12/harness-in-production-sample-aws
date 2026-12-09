@@ -4,7 +4,7 @@ Standing an agent up locally is fast. Production is where the work explodes: the
 
 | Part | Code | What you add | What you see |
 |---|---|---|---|
-| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `harness/tools.json` | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
+| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `harness/system-prompt.md`, `harness.yaml` tools | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
 | [2. Your own agent on Runtime](#how-do-i-deploy-my-own-agent-to-agentcore-runtime) | `agent/agent.py`, `steps/2-runtime/main.py` | `BedrockAgentCoreApp` and an entrypoint | Sarah (`C-1001`) asks about her orders in the cloud; a new session forgets her |
 | [3. Memory](#how-does-my-agent-remember-a-customer-across-sessions) | `steps/3-memory/main.py` | AgentCore Memory, isolated by actor ID and session ID | A new session recalls Sarah's preference; Mike (`C-1002`) has none |
 | [4. S3 Files](#how-do-i-change-a-skill-without-redeploying) | `steps/4-s3-files/main.py` | Skills on an S3 Files mount, no VPC | The support team edits a skill in S3; the next session follows it |
@@ -56,11 +56,26 @@ An agent is a model plus its harness: the loop, the tools, the memory and the en
 This sample uses the AgentCore CLI. You can also use the AgentCore console, the AWS SDKs, or infrastructure as code (AWS CloudFormation, AWS CDK, Terraform; see the [infrastructure as code samples](https://github.com/awslabs/agentcore-samples/tree/main/04-infrastructure-as-code)).
 
 ```bash
-agentcore create --name StoreHarness --template empty
+agentcore create --name StoreHarness
 cd StoreHarness
-agentcore add harness --name store \
-  --system-prompt "$(cat ../harness/system-prompt.md)" \
-  --tools "$(cat ../harness/tools.json)"
+agentcore add harness --name store
+cp ../harness/system-prompt.md app/store/system-prompt.md   # or write the instructions in that file
+```
+
+`agentcore add harness` adds the harness to `agentcore/agentcore.json` and writes `app/store/system-prompt.md` (a generic "You are a helpful assistant") and `app/store/harness.yaml` (model, tools, memory and the other settings, each with a commented example). In `app/store/harness.yaml`, replace `tools: []` with the web search MCP server (the same tool as `harness/tools.json`):
+
+```yaml
+tools:
+  - type: remote_mcp
+    name: exa
+    config:
+      remoteMcp:
+        url: https://mcp.exa.ai/mcp
+```
+
+The same file holds skills, environment variables, invocation limits, VPC networking and file system mounts, session timeouts and a custom JWT authorizer. Managed memory is on by default (`memory: managedMemoryConfiguration: {}`). Then deploy and invoke:
+
+```bash
 agentcore deploy
 agentcore invoke --harness store --session-id "$(uuidgen)" \
   --prompt "Does a USB-C hub work with a MacBook Air? Search the web and cite your source."
@@ -70,12 +85,12 @@ cd ..
 
 The harness also gets managed AgentCore Memory, which lets it remember a user after a session ends. **Short-term memory** keeps the events of one conversation; **long-term memory** extracts what lasts, like facts and preferences. AgentCore Memory isolates both by two IDs: the **actor** (the user) and the **session** (the conversation). Events are stored under the actor ID and session ID; long-term records under the actor ID.
 
-To test it across sessions, the harness needs the actor ID. The AgentCore CLI sends none (its `--user-id` is separate from the memory actor ID), so `harness/invoke.py` calls `InvokeHarness` from the AWS SDK with `actorId`, as the [harness memory docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) do. Use the harness ARN that `agentcore status --json` printed:
+To test it across sessions, the harness needs the actor ID. The AgentCore CLI sends none (its `--user-id` is separate from the memory actor ID), so `harness/invoke.py` calls `InvokeHarness` from the AWS SDK with `actorId`, as the [harness memory docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) do. It needs the harness ARN, which `agentcore status --json` prints:
 
 ```bash
-export HARNESS_ARN=<harness ARN from agentcore status --json>
+export HARNESS_ARN=$(cd StoreHarness && agentcore status --json | jq -r '.resources[0].arn')
 uv run --project agent python harness/invoke.py sarah sarah-laptop-session-0000000000000001 \
-  "I use a MacBook Air with only USB-C ports. Please remember that."
+  "I use a MacBook Air with only USB-C ports."
 ```
 
 Long-term memory extraction is an asynchronous process that runs in the background: it may take a minute or more before a new conversation is available ([save and retrieve insights](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-saving-and-retrieving-insights.html)). Then ask in a new session as Sarah, and as Mike:
@@ -87,7 +102,12 @@ uv run --project agent python harness/invoke.py mike mike-hub-session-0000000000
   "Which USB-C hub should I buy for my laptop?"
 ```
 
-Sarah's new session knows her laptop. Mike's doesn't: memory is isolated by actor ID.
+Sarah's new session knows her laptop. Mike's doesn't: memory is isolated by actor ID. The harness's managed memory has two strategies, semantic facts under `/actors/{actorId}/facts/` and session summaries; to see what was extracted for Sarah:
+
+```bash
+aws bedrock-agentcore list-memory-records --memory-id <memory ID from aws bedrock-agentcore-control get-harness> \
+  --namespace /actors/sarah/facts/ --query 'memoryRecordSummaries[].content.text'
+```
 
 The harness reaches tools through MCP servers, AgentCore Gateway or built-in tools. An agent you already have, with its own tools in code, goes to AgentCore Runtime: parts 2 to 4.
 
@@ -184,7 +204,7 @@ Docs: [get started with the AgentCore CLI](https://docs.aws.amazon.com/bedrock-a
 
 ## How does my agent remember a customer across sessions?
 
-Add the same AgentCore Memory the harness had (part 1). Here the actor is the customer. Long-term records live under the actor ID (`/users/{actorId}/facts`, `/users/{actorId}/preferences`).
+Add AgentCore Memory, which the harness had in part 1. Here the actor is the customer. Long-term records live under the actor ID (`/users/{actorId}/facts`, `/users/{actorId}/preferences`).
 
 `steps/3-memory/main.py` is part 2 plus a session manager. The agent is created on the first request of the session, because the memory needs the actor ID (from the payload) and the session ID (from the request context):
 

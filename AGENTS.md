@@ -45,6 +45,18 @@ Tested with strands-agents 1.69.0, bedrock-agentcore 1.30.0, aws-opentelemetry-d
 - S3 Files mount in PUBLIC mode needs `platformVersion: V2`; the CLI validates it and the CDK grants `s3files:*` mount actions scoped to the access point. PUBLIC mode is Preview.
 - Copy only the agent files into the CLI project (`cp -R ../agent/{...}`), then one `steps/<n>/main.py` as `main.py`. Tests check the README copy list and the step order.
 
+## Verified in AWS (8-Dec-2026, part 1 only)
+
+- Part 1 flow (video and README): `agentcore create --name StoreHarness` (no `--template`: `empty` is the default), `agentcore add harness --name store`, then write the instructions into `app/store/system-prompt.md` and replace `tools: []` in `app/store/harness.yaml`. `harness/system-prompt.md` and `harness/tools.json` stay as the reference text.
+
+Part 1 ran for real with CLI 1.6.0 in a demo account, us-east-1:
+- `agentcore deploy` prints: created default deployment target, verifying AWS account, synthesizing CloudFormation templates, checking deployed workload build modes, enabling CloudWatch Transaction Search, `bootstrapping aws://...` (only if CDKToolkit is missing or older than version 30), deploying `AgentCore-StoreHarness-default` (about 4 minutes), `deployed project 'StoreHarness' to target 'default'`.
+- `agentcore invoke --harness` prints JSON (`transcript[]`); `| jq -r '.transcript[1:][] | .name // .text'` shows the tool name (`exa_web_search_exa`, Exa works with no key) and the answer.
+- `agentcore status` prints JSON with `resources[0].arn` (it contains the account ID: never show it unmasked).
+- Harness managed memory: strategies `semantic` (`/actors/{actorId}/facts/`) and `summarization` (`/actors/{actorId}/summaries/{sessionId}/`). After about 2 minutes Sarah's fact "uses a MacBook Air with only USB-C ports" existed; her new session answered for a MacBook Air, Mike's asked for his laptop model.
+- Do not add "Please remember that" to the prompt: memory stores it anyway, and the model then says it cannot remember between chats.
+- boto3 does not read `AWS_REGION` on its own here, so `harness/invoke.py` passes `region_name=os.environ.get("AWS_REGION")`.
+
 ## State (7-Dec-2026)
 
 Restructured so the code grows with the video: harness first, then the agent and one `main.py` per Runtime step (`steps/2-runtime`, `3-memory`, `4-s3-files`). 21 unit tests, ruff and cfn-lint pass. Validated offline with AgentCore CLI 1.6.0: `create`, `add runtime`, `add memory`, the `jq` edit and `build` for steps 1, 2 and 3; step 1 `main.py` served `GET /ping` → `Healthy` locally. **Nothing deployed or invoked in AWS yet.** Not committed or pushed.
