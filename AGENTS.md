@@ -35,6 +35,8 @@ Deploy and run: follow `README.md` (AgentCore CLI >= 1.6.0, `AWS_REGION=us-east-
 Tested with strands-agents 1.69.0, bedrock-agentcore 1.30.0, aws-opentelemetry-distro 0.21.0, botocore 1.44.20, Python 3.13, AgentCore CLI and @aws/agentcore-cdk 1.6.0. No secrets or account IDs in the repo.
 
 ## Conventions and gotchas
+
+- Changes go straight to `main`, no pull requests (Eli, 9-Dec-2026).
 - Long-term memory extraction is asynchronous; the docs say it "may take a minute or more". Only events created after a strategy is ACTIVE are extracted. Say "extraction", not embedding or indexing.
 
 - Simple code for a video: every line is explained on screen. No helpers or wrappers; the CLI does the infrastructure (memory, S3 Files IAM, observability).
