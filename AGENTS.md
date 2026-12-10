@@ -57,6 +57,10 @@ Part 1 ran for real with CLI 1.6.0 in a demo account, us-east-1:
 - Do not add "Please remember that" to the prompt: memory stores it anyway, and the model then says it cannot remember between chats.
 - boto3 does not read `AWS_REGION` on its own here, so `harness/invoke.py` passes `region_name=os.environ.get("AWS_REGION")`.
 
+## Verified in AWS (9-Dec-2026, parts 2 to 5 with Kiro)
+
+Parts 2 to 5 ran for real through Kiro (Agent Toolkit for AWS) in the demo account; what Kiro produced is in `prompts.md` ("What Kiro produced in the video"). Checked: the session keeps the conversation after the follow-up fix; memory recalls Sarah's "email, never phone" in a new session and Mike has none; the $10 to $25 skill change in S3 reaches a new session in under a minute with no redeploy; the AgentCore Observability trace of `mike-keyboard-session-000000000000001` has 23 spans, including the memory calls, `lookup_customer`, `get_order_history` and `execute_tool skills`, whose output shows `Location: /mnt/s3files/skills/order-tracking/SKILL.md`. The README's part 4 and 5 session and prompt now match the video. Kiro's exact commands come from its kiro-cli session logs; in part 4 it edited `agent/agent.py` (reads `SKILLS_DIR`), not `main.py`. `infra/s3files.yaml` keeps the bucket on stack deletion (`DeletionPolicy: Retain`).
+
 ## State (7-Dec-2026)
 
 Restructured so the code grows with the video: harness first, then the agent and one `main.py` per Runtime step (`steps/2-runtime`, `3-memory`, `4-s3-files`). 21 unit tests, ruff and cfn-lint pass. Validated offline with AgentCore CLI 1.6.0: `create`, `add runtime`, `add memory`, the `jq` edit and `build` for steps 1, 2 and 3; step 1 `main.py` served `GET /ping` → `Healthy` locally. **Nothing deployed or invoked in AWS yet.** Not committed or pushed.

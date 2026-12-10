@@ -282,12 +282,12 @@ Now act as the support team. Mike's keyboard is late; raise the credit from $10 
 
 ```bash
 aws s3 cp "s3://$BUCKET/customer-agent/skills/order-tracking/SKILL.md" SKILL.md
-sed -i.bak 's/\$10 credit/$25 credit/' SKILL.md
+sed -i.bak 's/\$10 credit/$25 credit/' SKILL.md   # or edit the line in your editor
 aws s3 cp SKILL.md "s3://$BUCKET/customer-agent/skills/order-tracking/SKILL.md"
 
 agentcore invoke --runtime CustomerAgent \
-  --session-id mike-delayed-session-000000000000001 \
-  --payload '{"prompt": "I am C-1002. Where is my keyboard? It is late.", "actor_id": "C-1002"}'
+  --session-id mike-keyboard-session-000000000000001 \
+  --payload '{"prompt": "I am C-1002. My keyboard order is late. What can you do?", "actor_id": "C-1002"}'
 ```
 
 The agent reads the skills when a session's agent is created, so the change applies to the next new session, after a short sync from the bucket to the file system.
@@ -303,7 +303,7 @@ agentcore traces runtime list --since 2h
 agentcore logs runtime --since 2h
 ```
 
-Open [AgentCore Observability](https://console.aws.amazon.com/bedrock-agentcore/observability), choose **Sessions**, and open `mike-delayed-session-000000000000001`: the model calls, `lookup_customer`, `get_order_history` and the `skills` tool activating `order-tracking`, each as a span. The first spans can take about 10 minutes to appear after Transaction Search is turned on. The harness from part 1 is traced the same way. Estimated cost per session, trace and span is in preview in us-east-1, us-east-2 and us-west-2.
+Open [AgentCore Observability](https://console.aws.amazon.com/bedrock-agentcore/observability), choose **Sessions**, and open `mike-keyboard-session-000000000000001`: the memory calls, the model calls, `lookup_customer`, `get_order_history` and the `skills` tool activating `order-tracking`, each as a span. The first spans can take about 10 minutes to appear after Transaction Search is turned on. The harness from part 1 is traced the same way. Estimated cost per session, trace and span is in preview in us-east-1, us-east-2 and us-west-2.
 
 Docs: [get started with AgentCore Observability](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-get-started.html).
 
