@@ -134,3 +134,12 @@ def test_walkthrough_notebook_matches_the_readme():
     spec.loader.exec_module(module)
     current = json.loads((ROOT / "walkthrough.ipynb").read_text())
     assert current == module.build(), "README changed: run python scripts/build_notebook.py"
+
+
+def test_readme_images_exist():
+    readme = (ROOT / "README.md").read_text()
+    images = re.findall(r"!\[[^\]]*\]\((images/[\w-]+\.png)\)", readme)
+    assert len(images) == 6
+    for image in images:
+        assert (ROOT / image).exists()
+        assert (ROOT / image).with_suffix(".svg").exists()

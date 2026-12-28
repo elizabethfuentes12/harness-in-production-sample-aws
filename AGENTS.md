@@ -17,14 +17,16 @@ Public sample for the YouTube video "Deploying Agents to The Cloud with Amazon B
 | `harness/invoke.py` | Part 1 memory test: `InvokeHarness` (boto3) with `actorId`, because the CLI sends no actor ID to a harness (`--user-id` is `runtimeUserId`, checked in CLI 1.6.0) |
 | `infra/s3files.yaml`, `infra/runtime-s3files.json` | Step 4: bucket, S3 Files role, file system, access point; runtime fields for `agentcore.json` |
 | `walkthrough.ipynb` | Every README command, part by part, for copy and paste (generated: `python scripts/build_notebook.py`; a test fails if it is stale) |
+| `images/`, `scripts/build_diagrams.py` | The README diagrams (SVG source + PNG shown). Edit the script, then `python scripts/build_diagrams.py` (needs `rsvg-convert`) |
 | `tests/` | Unit tests, no AWS calls |
 
 ## Commands
 
 ```bash
-uv run --project agent --with pytest --with pyyaml pytest   # 24 tests
+uv run --project agent --with pytest --with pyyaml pytest   # 25 tests
 uvx ruff check agent steps tests harness scripts && uvx ruff format --check agent steps tests harness scripts
 python scripts/build_notebook.py   # after any README change
+python scripts/build_diagrams.py   # after editing a diagram in the script
 uvx cfn-lint infra/s3files.yaml
 ```
 
@@ -62,6 +64,10 @@ Part 1 ran for real with CLI 1.6.0 in a demo account, us-east-1:
 ## Verified in AWS (9-Dec-2026, parts 2 to 5 with Kiro)
 
 Parts 2 to 5 ran for real through Kiro (Agent Toolkit for AWS) in the demo account; what Kiro produced is in `prompts.md` ("What Kiro produced in the video"). Checked: the session keeps the conversation after the follow-up fix; memory recalls Sarah's "email, never phone" in a new session and Mike has none; the $10 to $25 skill change in S3 reaches a new session in under a minute with no redeploy; the AgentCore Observability trace of `mike-keyboard-session-000000000000001` has 23 spans, including the memory calls, `lookup_customer`, `get_order_history` and `execute_tool skills`, whose output shows `Location: /mnt/s3files/skills/order-tracking/SKILL.md`. The README's part 4 and 5 session and prompt now match the video. Kiro's exact commands come from its kiro-cli session logs; in part 4 it edited `agent/agent.py` (reads `SKILLS_DIR`), not `main.py`. `infra/s3files.yaml` keeps the bucket on stack deletion (`DeletionPolicy: Retain`).
+
+## Diagrams (added after the 9-Dec-2026 run)
+
+Six diagrams in `images/` (architecture and one per part), drawn by `scripts/build_diagrams.py` as plain SVG and rendered to PNG; the README embeds the PNGs (no Mermaid). GitHub repo description and topics were set with `gh repo edit`. Agent skills under `agent/skills/` are untouched on purpose: the video edits the `$10 credit` line.
 
 ## State (7-Dec-2026)
 
