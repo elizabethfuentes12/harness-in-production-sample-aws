@@ -1,4 +1,4 @@
-"""Build walkthrough.ipynb from README.md, so the two never disagree.
+"""Build docs/walkthrough.ipynb from README.md, so the two never disagree.
 
 Markdown and terminal commands (```bash) become markdown cells to copy into a terminal,
 as in the Strands workshop notebook: the AgentCore CLI is interactive and runs in a terminal.
@@ -52,6 +52,7 @@ def harness_calls(block):
 def build():
     readme = (ROOT / "README.md").read_text()
     body = readme[readme.index(START) : readme.index(END)]
+    body = body.replace("](docs/", "](")  # the notebook sits in docs/, next to images/ and prompts.md
     cells = [markdown(INTRO)]
     setup_added = False
     for chunk in re.split(r"(```[a-z]*\n.*?```\n)", body, flags=re.S):
@@ -77,6 +78,6 @@ def build():
 
 
 if __name__ == "__main__":
-    out = ROOT / "walkthrough.ipynb"
+    out = ROOT / "docs" / "walkthrough.ipynb"
     out.write_text(json.dumps(build(), indent=1) + "\n")
     print(f"wrote {out.name}")

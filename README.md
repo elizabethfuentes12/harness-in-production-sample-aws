@@ -1,8 +1,8 @@
 # Harness in production: deploy agents to the cloud with Amazon Bedrock AgentCore
 
-Standing an agent up locally is fast. Production is where the work explodes: the moment it has to serve more than one user, it needs concurrency, isolation, identity, state and scaling. This repository deploys a customer service agent for an online electronics store to [Amazon Bedrock AgentCore](https://aws.amazon.com/bedrock/agentcore/) in two ways: as a managed harness with no agent code (part 1), and as your own agent on AgentCore Runtime (parts 2 to 4, each adding one thing to the code of the part before). Part 5 shows the built-in observability. Parts 2 to 4 can also be run by a coding assistant (Kiro, Claude Code): the prompts are in [`prompts.md`](prompts.md), and the assistant runs the same AgentCore CLI commands shown here.
+Standing an agent up locally is fast. Production is where the work explodes: the moment it has to serve more than one user, it needs concurrency, isolation, identity, state and scaling. This repository deploys a customer service agent for an online electronics store to [Amazon Bedrock AgentCore](https://aws.amazon.com/bedrock/agentcore/) in two ways: as a managed harness with no agent code (part 1), and as your own agent on AgentCore Runtime (parts 2 to 4, each adding one thing to the code of the part before). Part 5 shows the built-in observability. Parts 2 to 4 can also be run by a coding assistant (Kiro, Claude Code): the prompts are in [`prompts.md`](docs/prompts.md), and the assistant runs the same AgentCore CLI commands shown here.
 
-![Architecture: the customer service agent on Amazon Bedrock AgentCore, with the harness, Runtime, Memory, S3 Files and Observability](images/architecture.png)
+![Architecture: the customer service agent on Amazon Bedrock AgentCore, with the harness, Runtime, Memory, S3 Files and Observability](docs/images/architecture.png)
 
 
 | Part | Code | What you add | What you see |
@@ -12,31 +12,6 @@ Standing an agent up locally is fast. Production is where the work explodes: the
 | [3. Memory](#how-does-my-agent-remember-a-customer-across-sessions) | `steps/3-memory/main.py` | AgentCore Memory, isolated by actor ID and session ID | A new session recalls Sarah's preference; Mike (`C-1002`) has none |
 | [4. S3 Files](#how-do-i-change-a-skill-without-redeploying) | `steps/4-s3-files/main.py` | Skills on an S3 Files mount, no VPC | The support team edits a skill in S3; the next session follows it |
 | [5. Observability](#how-do-i-see-what-my-agent-did) | none | Nothing: it is built in | Mike's session as a trace |
-
-## What's in this repository
-
-```text
-walkthrough.ipynb            every command of this README, part by part, to copy into a terminal
-prompts.md                   parts 2 to 4 as prompts for a coding assistant (Kiro, Claude Code)
-harness/system-prompt.md     part 1: the product assistant's instructions
-harness/tools.json           part 1: the harness tool (a remote MCP server)
-harness/invoke.py            part 1: invoke the harness with an actor ID (AWS SDK) to test memory
-agent/                       your own agent, copied into the AgentCore project in part 2
-  agent.py                   create_agent(): instructions, three tools, skills
-  customer_service_tools.py  lookup_customer, get_order_history, process_refund (mock data)
-  system-prompt.md           the customer service instructions
-  skills/                    order-tracking, refund-processing, account-troubleshooting
-  pyproject.toml             dependencies
-steps/2-runtime/main.py      part 2: the AgentCore entrypoint
-steps/3-memory/main.py       part 3: part 2 plus AgentCore Memory
-steps/4-s3-files/main.py     part 4: part 3 plus the skills folder from S3 Files
-infra/s3files.yaml           part 4: bucket, S3 Files file system and access point
-infra/runtime-s3files.json   part 4: the runtime fields that mount S3 Files
-tests/                       unit tests (no AWS calls)
-scripts/build_notebook.py    regenerates walkthrough.ipynb from this README
-scripts/build_diagrams.py    regenerates images/ (the diagrams in this README, SVG and PNG)
-images/                      the diagrams shown in this README
-```
 
 ## What do I need before I start?
 
@@ -60,7 +35,7 @@ An agent is a model plus its harness: the loop, the tools, the memory and the en
 
 This sample uses the AgentCore CLI. You can also use the AgentCore console, the AWS SDKs, or infrastructure as code (AWS CloudFormation, AWS CDK, Terraform; see the [infrastructure as code samples](https://github.com/awslabs/agentcore-samples/tree/main/04-infrastructure-as-code)).
 
-![Part 1: config files deployed as an AgentCore harness, with a remote MCP tool and managed memory](images/part1-harness.png)
+![Part 1: config files deployed as an AgentCore harness, with a remote MCP tool and managed memory](docs/images/part1-harness.png)
 
 
 ```bash
@@ -148,7 +123,7 @@ if __name__ == "__main__":
 
 Each session runs in its own microVM, so the module-level `agent` belongs to one session and keeps that conversation.
 
-![Part 2: AgentCore Runtime routes each session ID to its own microVM](images/part2-runtime.png)
+![Part 2: AgentCore Runtime routes each session ID to its own microVM](docs/images/part2-runtime.png)
 
 Create a project (from the repository root):
 
@@ -216,7 +191,7 @@ Docs: [get started with the AgentCore CLI](https://docs.aws.amazon.com/bedrock-a
 
 Add AgentCore Memory, which the harness had in part 1. Here the actor is the customer. Long-term records live under the actor ID (`/users/{actorId}/facts`, `/users/{actorId}/preferences`).
 
-![Part 3: the agent saves events to AgentCore Memory, which extracts long-term records the agent retrieves](images/part3-memory.png)
+![Part 3: the agent saves events to AgentCore Memory, which extracts long-term records the agent retrieves](docs/images/part3-memory.png)
 
 
 `steps/3-memory/main.py` is part 2 plus a session manager. The agent is created on the first request of the session, because the memory needs the actor ID (from the payload) and the session ID (from the request context):
@@ -266,7 +241,7 @@ Docs: [add memory to an existing agent](https://docs.aws.amazon.com/bedrock-agen
 
 The skills ship inside the code package, so changing a policy (like the credit for a late order) needs a developer and a redeploy. With [S3 Files](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-files-mount-agents-outside-vpc), the skills live in an S3 bucket that shows up as a folder in every session. On platform version V2, in PUBLIC network mode, the mount needs no VPC. This mount mode is in preview.
 
-![Part 4: the support team edits a skill in S3, mounted into the session microVM through S3 Files](images/part4-s3-files.png)
+![Part 4: the support team edits a skill in S3, mounted into the session microVM through S3 Files](docs/images/part4-s3-files.png)
 
 
 Create the bucket, the file system and the access point, and upload the skills:
@@ -314,7 +289,7 @@ Docs: [file system configurations for AgentCore Runtime](https://docs.aws.amazon
 
 No tracing code to add, but one dependency must be in place before the deploy. Strands emits OpenTelemetry traces on its own; AgentCore collects them only when the AWS Distro for OpenTelemetry (ADOT) is in the agent's dependencies. `agent/pyproject.toml` already lists `aws-opentelemetry-distro`, so `agentcore deploy` runs the agent under ADOT and turns on CloudWatch Transaction Search. For LangChain, LlamaIndex, CrewAI or the OpenAI Agents SDK, see [third-party frameworks on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/acv-third-party-frameworks-on-runtime.html).
 
-![Part 5: Strands spans flow through ADOT and CloudWatch Transaction Search to AgentCore Observability](images/part5-observability.png)
+![Part 5: Strands spans flow through ADOT and CloudWatch Transaction Search to AgentCore Observability](docs/images/part5-observability.png)
 
 
 ```bash

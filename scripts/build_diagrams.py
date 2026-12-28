@@ -1,4 +1,4 @@
-"""Build the README diagrams: images/*.svg (source) and images/*.png (what the README shows).
+"""Build the README diagrams: docs/images/*.svg (source) and docs/images/*.png (what the README shows).
 
     python scripts/build_diagrams.py
 
@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "images"
+OUT = ROOT / "docs" / "images"
 
 INK = "#232F3E"
 PURPLE = ("#F3EEFF", "#8C4FFF")  # AgentCore
