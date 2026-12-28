@@ -310,7 +310,7 @@ def s3files():
     s.arrow([(990, 135), (1010, 135)])
     s.box(930, 250, 240, 90, "Agent", ("AgentSkills(SKILLS_DIR)",), ORANGE)
     s.arrow([(1090, 180), (1090, 250)], "new session", lx=1090, ly=215)
-    s.text(40, 250, "PUBLIC network mode, platform version V2 (preview)", 13, "start")
+    s.text(40, 250, "PUBLIC network mode, platform version V2, no VPC", 13, "start")
     s.text(40, 274, "The skill is read when a session's agent is created:", 13, "start")
     s.text(
         40,

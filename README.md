@@ -238,7 +238,7 @@ Docs: [add memory to an existing agent](https://docs.aws.amazon.com/bedrock-agen
 
 ## How do I change a skill without redeploying?
 
-The skills ship inside the code package, so changing a policy (like the credit for a late order) needs a developer and a redeploy. With [S3 Files](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-files-mount-agents-outside-vpc), the skills live in an S3 bucket that shows up as a folder in every session. On platform version V2, in PUBLIC network mode, the mount needs no VPC. This mount mode is in preview.
+The skills ship inside the code package, so changing a policy (like the credit for a late order) needs a developer and a redeploy. With [S3 Files](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-files-mount-agents-outside-vpc), the skills live in an S3 bucket that shows up as a folder in every session. On platform version V2, in PUBLIC network mode, the mount needs no VPC.
 
 ![Part 4: the support team edits a skill in S3, mounted into the session microVM through S3 Files](docs/images/part4-s3-files.png)
 

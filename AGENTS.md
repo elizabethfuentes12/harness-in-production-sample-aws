@@ -1,56 +1,40 @@
 # AGENTS.md
 
-Sample for the video "Deploying Agents to The Cloud with Amazon Bedrock AgentCore Runtime". It deploys a customer service agent for an online electronics store to Amazon Bedrock AgentCore in five parts: 1 managed harness (no agent code), 2 your own agent on Runtime, 3 AgentCore Memory, 4 skills on S3 Files with no VPC, 5 built-in observability. `README.md` is the step-by-step guide; keep it in sync with the code.
-
-## Structure
-
-| Path | What it is |
-|---|---|
-| `README.md` | The steps, with every command. Headings are questions (AEO) |
-| `part-1-harness/` | Part 1: `system-prompt.md`, `tools.json` (remote MCP tool, Exa) and `invoke.py` (`InvokeHarness` with `actorId`, because the CLI sends no actor ID to a harness) |
-| `part-2-runtime/` | Part 2: a complete agent. `agent.py` (`create_agent(session_manager=None, skills_dir=...)`, a plain Strands agent that runs on a laptop), `main.py` (`BedrockAgentCoreApp` + `@app.entrypoint`), mock tools, `skills/`, `system-prompt.md`, `pyproject.toml` |
-| `part-3-memory/` | Part 3: the part 2 agent with a `main.py` that adds `connect_memory(actor_id, session_id)`; the agent is created on the first request |
-| `part-4-s3-files/` | Part 4: part 3 with `skills_dir=os.environ["SKILLS_DIR"]` (a test enforces that this is the only change in `main.py`), plus `s3files.yaml` (bucket, S3 Files role, file system, access point) and `runtime-s3files.json` (runtime fields for `agentcore.json`) |
-| `docs/` | `walkthrough.ipynb` (every README command, generated), `prompts.md` (parts 2 to 4 as prompts for a coding assistant), `images/` (README diagrams, SVG + PNG, and `icons/`) |
-| `scripts/` | `build_notebook.py` (README to notebook), `build_diagrams.py` (diagrams) |
-| `tests/` | Unit tests, no AWS calls |
-
-Keep the repo root short: README, LICENSE, AGENTS.md, one folder per part, plus `docs`, `scripts`, `tests`. Everything a part needs lives in its folder. Part 5 has no code.
+Sample for the video "Deploying Agents to The Cloud with Amazon Bedrock AgentCore Runtime": a customer service agent deployed to AgentCore in five parts. `README.md` is the step-by-step guide. Python 3.13, strands-agents 1.69, bedrock-agentcore 1.30, aws-opentelemetry-distro 0.21, AgentCore CLI 1.6, `AWS_REGION=us-east-1`.
 
 ## Commands
 
 ```bash
-uv run --project part-2-runtime --with pytest --with pyyaml pytest tests
-uvx ruff check part-1-harness part-2-runtime part-3-memory part-4-s3-files tests scripts && uvx ruff format --check part-1-harness part-2-runtime part-3-memory part-4-s3-files tests scripts
-python scripts/build_notebook.py   # after any README change
-python scripts/build_diagrams.py   # after editing a diagram (needs rsvg-convert)
+uv run --project part-2-runtime --with pytest --with pyyaml pytest tests      # must pass
+uvx ruff check part-1-harness part-2-runtime part-3-memory part-4-s3-files tests scripts
+uvx ruff format --check part-1-harness part-2-runtime part-3-memory part-4-s3-files tests scripts
 uvx cfn-lint part-4-s3-files/s3files.yaml
+python scripts/build_notebook.py   # after any README change: docs/walkthrough.ipynb is generated
+python scripts/build_diagrams.py   # after editing a diagram: docs/images/*.svg|png are generated (needs rsvg-convert)
 ```
 
-Deploy and run: follow `README.md` (AgentCore CLI >= 1.6.0, `AWS_REGION=us-east-1`).
+## Layout
 
-## Dependencies
+One folder per part of the video (part 5 has no code). Parts 2 to 4 each hold a complete agent that the README copies into the AgentCore CLI project; they differ only in `main.py`, and part 4 also holds its CloudFormation template.
 
-Tested with strands-agents 1.69.0, bedrock-agentcore 1.30.0, aws-opentelemetry-distro 0.21.0, botocore 1.44.20, Python 3.13, AgentCore CLI and @aws/agentcore-cdk 1.6.0. No secrets or account IDs in the repo; test fixtures use `111111111111`.
+## Gotchas
 
-## Conventions and gotchas
+- `agent.py`, `customer_service_tools.py`, `system-prompt.md`, `pyproject.toml` and `skills/` must stay identical in parts 2, 3 and 4 (a test checks it). Edit part 2, then copy to 3 and 4.
+- Part 4 `main.py` is part 3 `main.py` plus `skills_dir=os.environ["SKILLS_DIR"]`, nothing else (a test checks it).
+- Tests parse the README: the `cp -R ../part-N-*/{...}` lists must match each folder, and the parts must appear in order.
+- Do not reword the `$10 credit` line in `skills/order-tracking/SKILL.md`: the README changes it with `sed`.
+- `botocore` is not pinned in `pyproject.toml`: the CLI template pin `botocore[crt] ~= 1.43.0` conflicts with bedrock-agentcore 1.30 (needs >= 1.44.15).
+- The memory must be named `CustomerMemory`: the CLI sets `MEMORY_CUSTOMERMEMORY_ID` from the name. Retrieval namespaces `/users/{actorId}/facts` and `/users/{actorId}/preferences` are the CLI defaults for SEMANTIC and USER_PREFERENCE.
+- Long-term memory extraction is asynchronous and can take a minute or more; only events created after a strategy is ACTIVE are extracted. Call it "extraction", not embedding or indexing.
+- Each session is its own microVM: a module-level agent belongs to one session. With memory, the agent is created on the first request because it needs the actor ID. `actor_id` comes from the payload in this demo only.
+- `AgentSkills` reads the skills folder when the `Agent` is created, so a skill edited in S3 applies to the next new session.
+- S3 Files in PUBLIC network mode needs `platformVersion: V2`. The bucket in `s3files.yaml` is kept on stack deletion (`DeletionPolicy: Retain`).
+- The CLI sends no actor ID to a harness (`--user-id` is `runtimeUserId`), so `part-1-harness/invoke.py` calls `InvokeHarness` with boto3 and passes `region_name` explicitly.
+- Do not add "Please remember that" to harness prompts: memory stores the fact anyway, and the model then says it cannot remember between chats.
+- Ruff settings live in `[tool.ruff]` of each part's `pyproject.toml` (line length 120).
 
-- Ruff settings live in `[tool.ruff]` of each part's `pyproject.toml` (line length 120); tests and scripts use ruff defaults.
-- Simple code for a video: every line is explained on screen. No helpers or wrappers; the CLI does the infrastructure (memory, S3 Files IAM, observability).
-- Parts 2 to 4 each run on their own, so the agent code is copied into all three. A test fails if the copies differ: edit part 2, then copy to 3 and 4. The README copies the whole part folder into the CLI project (`cp -R ../part-N-*/{...} app/CustomerAgent/`); tests check each copy list against the folder and the part order.
-- `customer_service_tools.py` and `skills/` come unchanged from `aws-samples/sample-strands-agents-hands-on-workshop` (`samples/05-deploy`). The README edits the `$10 credit` line of the order-tracking skill with `sed`, so do not reword it.
-- `bedrock-agentcore` 1.30.0 needs botocore >= 1.44.15, so the CLI template pin `botocore[crt] ~= 1.43.0` is left out of `part-2-runtime/pyproject.toml` (it makes the dependencies unsolvable).
-- The CLI sets `MEMORY_<NAME uppercased>_ID` on runtimes; the memory must be named `CustomerMemory` for `MEMORY_CUSTOMERMEMORY_ID`. Retrieval namespaces `/users/{actorId}/facts` and `/users/{actorId}/preferences` are the CLI defaults for SEMANTIC and USER_PREFERENCE; the SDK fills `{actorId}`.
-- Long-term memory extraction is asynchronous; the docs say it "may take a minute or more". Only events created after a strategy is ACTIVE are extracted. Say "extraction", not embedding or indexing.
-- Each session is its own microVM, so a module-level agent is one session's agent (part 2); with memory it is created on the first request (part 3). `actor_id` comes from the payload in this demo only.
-- `AgentSkills` loads filesystem skills when the `Agent` is created (per session), so an edited skill in S3 applies to the next new session.
-- S3 Files mount in PUBLIC mode needs `platformVersion: V2`; the CLI validates it and the CDK grants `s3files:*` mount actions scoped to the access point. PUBLIC mode is in preview. The bucket in `s3files.yaml` is kept on stack deletion (`DeletionPolicy: Retain`).
-- Part 1: `agentcore create --name StoreHarness` (no `--template`, `empty` is the default), `agentcore add harness --name store`, then write the instructions into `app/store/system-prompt.md` and replace `tools: []` in `app/store/harness.yaml`. The files in `part-1-harness/` are the reference text.
-- Harness managed memory uses the strategies `semantic` (`/actors/{actorId}/facts/`) and `summarization` (`/actors/{actorId}/summaries/{sessionId}/`). Do not add "Please remember that" to the prompt: memory stores it anyway, and the model then says it cannot remember between chats.
-- `agentcore status` prints JSON with `resources[0].arn`, which contains the account ID: never show it unmasked.
-- boto3 does not read `AWS_REGION` on its own here, so `part-1-harness/invoke.py` passes `region_name=os.environ.get("AWS_REGION")`.
-- The diagrams use the AgentCore service icons and the official AWS Architecture Icons in `docs/images/icons/`.
+## Boundaries
 
-## Current state
-
-All five parts were run end to end in AWS (us-east-1, AgentCore CLI 1.6.0). The unit tests, ruff and cfn-lint pass offline.
+- Always: keep the code simple enough to explain line by line on screen; the CLI does the infrastructure (memory, S3 Files IAM, observability).
+- Ask first: adding a dependency, a helper module, or a resource to `s3files.yaml`.
+- Never: commit account IDs, ARNs or credentials (fixtures use `111111111111`); show `agentcore status` output unmasked (it contains the account ID); hand-edit `docs/walkthrough.ipynb` or the PNGs in `docs/images/`.
