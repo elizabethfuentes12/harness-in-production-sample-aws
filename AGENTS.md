@@ -11,8 +11,8 @@ Public sample for the YouTube video "Deploying Agents to The Cloud with Amazon B
 | `part-2-runtime/customer_service_tools.py`, `part-2-runtime/skills/` | Copied unchanged from `aws-samples/sample-strands-agents-hands-on-workshop` `samples/05-deploy` |
 | `part-2-runtime/system-prompt.md` | The customer service instructions, used by `agent.py` |
 | `part-2-runtime/main.py` | `BedrockAgentCoreApp` + `@app.entrypoint`, one module-level agent per microVM (session) |
-| `part-3-memory/main.py` | Step 2 + `connect_memory(actor_id, session_id)`; agent created on the first request |
-| `part-4-s3-files/main.py` | Step 3 + `skills_dir=os.environ["SKILLS_DIR"]` (a test enforces that this is the only change) |
+| `part-3-memory/` | A complete agent folder (copy of part 2's agent code, kept identical by a test) with its own `main.py`: part 2 + `connect_memory(actor_id, session_id)`; agent created on the first request |
+| `part-4-s3-files/` | Same, with `main.py` = part 3 + `skills_dir=os.environ["SKILLS_DIR"]` (a test enforces that this is the only change) |
 | `part-1-harness/system-prompt.md`, `part-1-harness/tools.json` | Part 1: the product assistant instructions and its tool (remote MCP, Exa) |
 | `part-1-harness/invoke.py` | Part 1 memory test: `InvokeHarness` (boto3) with `actorId`, because the CLI sends no actor ID to a harness (`--user-id` is `runtimeUserId`, checked in CLI 1.6.0) |
 | `part-4-s3-files/s3files.yaml`, `part-4-s3-files/runtime-s3files.json` | Step 4: bucket, S3 Files role, file system, access point; runtime fields for `agentcore.json` |
@@ -51,7 +51,7 @@ Tested with strands-agents 1.69.0, bedrock-agentcore 1.30.0, aws-opentelemetry-d
 - `AgentSkills` loads filesystem skills when the `Agent` is created (per session), so an edited skill in S3 applies to the next new session.
 - Each session is its own microVM, so a module-level agent is one session's agent (step 1); with memory it is created on the first request (step 2). `actor_id` comes from the payload in this demo only. Steering rule from the workshop was removed: not part of the story.
 - S3 Files mount in PUBLIC mode needs `platformVersion: V2`; the CLI validates it and the CDK grants `s3files:*` mount actions scoped to the access point. PUBLIC mode is Preview.
-- Copy only the agent files into the CLI project (`cp -R ../part-2-runtime/{...}`), then one `part-<n>-*/main.py` as `main.py`. Tests check the README copy list and the step order.
+- Each part 2 to 4 folder is complete and runs on its own: agent code is copied into all three (a test fails if the copies differ; edit part 2, then copy to 3 and 4). The README copies the whole part folder into the CLI project (`cp -R ../part-N-*/{...} app/CustomerAgent/`). Tests check each README copy list against the folder and the part order. Part 1 runs with `uv run --with boto3`. Each part folder has a short README.md.
 
 ## Verified in AWS (8-Dec-2026, part 1 only)
 

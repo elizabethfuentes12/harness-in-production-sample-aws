@@ -1,0 +1,12 @@
+[project]
+name = "customer-agent"
+version = "0.1.0"
+description = "Strands workshop customer service agent, hosted on Amazon Bedrock AgentCore Runtime"
+requires-python = ">=3.13"
+# Tested with strands-agents 1.69.0 and bedrock-agentcore 1.30.0 (which needs botocore >= 1.44.15,
+# so the botocore ~= 1.43 pin of the CLI 1.6.0 template is left out).
+dependencies = [
+    "aws-opentelemetry-distro ~= 0.21.0",
+    "bedrock-agentcore[strands-agents] >= 1.30.0, < 2.0.0",
+    "strands-agents >= 1.69.0, < 2.0.0",
+]

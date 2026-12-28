@@ -114,20 +114,37 @@ def test_readme_uploads_skills_under_the_file_system_prefix():
 
 def test_readme_copies_every_file_the_agent_needs():
     readme = (ROOT / "README.md").read_text()
-    (files,) = re.findall(r"cp -R \.\./part-2-runtime/\{([^}]+)\} app/CustomerAgent/", readme)
-    copied = set(files.split(","))
-    needed = {
-        p.name
-        for p in (ROOT / "part-2-runtime").iterdir()
-        if not p.name.startswith((".", "__")) and p.name not in ("uv.lock", "main.py")
+    not_copied = {"uv.lock", "README.md", "s3files.yaml", "runtime-s3files.json"}
+    for part in PARTS:
+        (files,) = re.findall(rf"cp -R \.\./{part}/\{{([^}}]+)\}} app/CustomerAgent/", readme)
+        needed = {
+            p.name for p in (ROOT / part).iterdir() if not p.name.startswith((".", "__")) and p.name not in not_copied
+        }
+        assert set(files.split(",")) == needed, part
+
+
+def test_every_part_has_the_same_agent_code_except_main():
+    """Parts 2 to 4 each run on their own, so they carry a copy of the agent. The copies must not drift."""
+    for name in ["agent.py", "customer_service_tools.py", "system-prompt.md", "pyproject.toml"]:
+        texts = {(ROOT / part / name).read_text() for part in PARTS}
+        assert len(texts) == 1, name
+    skills = {
+        tuple(
+            (p.relative_to(ROOT / part).as_posix(), p.read_text())
+            for p in sorted((ROOT / part / "skills").rglob("*.md"))
+        )
+        for part in PARTS
     }
-    assert copied == needed
+    assert len(skills) == 1
+
+
+PARTS = ["part-2-runtime", "part-3-memory", "part-4-s3-files"]
 
 
 def test_readme_installs_each_step_entrypoint_in_order():
     readme = (ROOT / "README.md").read_text()
-    steps = re.findall(r"cp \.\./(part-[\w-]+)/main\.py app/CustomerAgent/main\.py", readme)
-    assert steps == ["part-2-runtime", "part-3-memory", "part-4-s3-files"]
+    steps = re.findall(r"cp -R \.\./(part-[\w-]+)/\{[^}]+\} app/CustomerAgent/", readme)
+    assert steps == PARTS
 
 
 def test_walkthrough_notebook_matches_the_readme():

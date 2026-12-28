@@ -7,10 +7,10 @@ Standing an agent up locally is fast. Production is where the work explodes: the
 
 | Part | Code | What you add | What you see |
 |---|---|---|---|
-| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `part-1-harness/system-prompt.md`, `harness.yaml` tools | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
-| [2. Your own agent on Runtime](#how-do-i-deploy-my-own-agent-to-agentcore-runtime) | `part-2-runtime/agent.py`, `part-2-runtime/main.py` | `BedrockAgentCoreApp` and an entrypoint | Sarah (`C-1001`) asks about her orders in the cloud; a new session forgets her |
-| [3. Memory](#how-does-my-agent-remember-a-customer-across-sessions) | `part-3-memory/main.py` | AgentCore Memory, isolated by actor ID and session ID | A new session recalls Sarah's preference; Mike (`C-1002`) has none |
-| [4. S3 Files](#how-do-i-change-a-skill-without-redeploying) | `part-4-s3-files/main.py` | Skills on an S3 Files mount, no VPC | The support team edits a skill in S3; the next session follows it |
+| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `part-1-harness/` (`system-prompt.md`, `tools.json`, `invoke.py`) | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
+| [2. Your own agent on Runtime](#how-do-i-deploy-my-own-agent-to-agentcore-runtime) | `part-2-runtime/` (`agent.py`, `main.py`, tools, skills) | `BedrockAgentCoreApp` and an entrypoint | Sarah (`C-1001`) asks about her orders in the cloud; a new session forgets her |
+| [3. Memory](#how-does-my-agent-remember-a-customer-across-sessions) | `part-3-memory/` (part 2 + a new `main.py`) | AgentCore Memory, isolated by actor ID and session ID | A new session recalls Sarah's preference; Mike (`C-1002`) has none |
+| [4. S3 Files](#how-do-i-change-a-skill-without-redeploying) | `part-4-s3-files/` (part 3 + a new `main.py`, `s3files.yaml`) | Skills on an S3 Files mount, no VPC | The support team edits a skill in S3; the next session follows it |
 | [5. Observability](#how-do-i-see-what-my-agent-did) | none | Nothing: it is built in | Mike's session as a trace |
 
 ## What do I need before I start?
@@ -72,16 +72,16 @@ To test it across sessions, the harness needs the actor ID. The AgentCore CLI se
 
 ```bash
 export HARNESS_ARN=$(cd StoreHarness && agentcore status --json | jq -r '.resources[0].arn')
-uv run --project part-2-runtime python part-1-harness/invoke.py sarah sarah-laptop-session-0000000000000001 \
+uv run --with boto3 python part-1-harness/invoke.py sarah sarah-laptop-session-0000000000000001 \
   "I use a MacBook Air with only USB-C ports."
 ```
 
 Long-term memory extraction is an asynchronous process that runs in the background: it may take a minute or more before a new conversation is available ([save and retrieve insights](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-saving-and-retrieving-insights.html)). Then ask in a new session as Sarah, and as Mike:
 
 ```bash
-uv run --project part-2-runtime python part-1-harness/invoke.py sarah sarah-hub-session-00000000000000001 \
+uv run --with boto3 python part-1-harness/invoke.py sarah sarah-hub-session-00000000000000001 \
   "Which USB-C hub should I buy for my laptop?"
-uv run --project part-2-runtime python part-1-harness/invoke.py mike mike-hub-session-000000000000000001 \
+uv run --with boto3 python part-1-harness/invoke.py mike mike-hub-session-000000000000000001 \
   "Which USB-C hub should I buy for my laptop?"
 ```
 
@@ -146,8 +146,7 @@ Add a runtime. The CLI writes it into `agentcore.json` (`"build": "CodeZip"`, `"
 
 ```bash
 agentcore add runtime --name CustomerAgent --language python --protocol HTTP --platform-version V2
-cp -R ../part-2-runtime/{agent.py,customer_service_tools.py,system-prompt.md,skills,pyproject.toml} app/CustomerAgent/
-cp ../part-2-runtime/main.py app/CustomerAgent/main.py
+cp -R ../part-2-runtime/{agent.py,customer_service_tools.py,system-prompt.md,skills,pyproject.toml,main.py} app/CustomerAgent/
 (cd app/CustomerAgent && uv sync)
 agentcore dev
 ```
@@ -206,11 +205,11 @@ def invoke(payload, context):
     return {"response": str(result)}
 ```
 
-Add the memory and the new entrypoint. The CLI sets `MEMORY_CUSTOMERMEMORY_ID` on the runtime for a memory named `CustomerMemory`:
+Add the memory and the new entrypoint. `part-3-memory/` is a complete agent folder (it also runs on its own); only `main.py` differs from part 2. The CLI sets `MEMORY_CUSTOMERMEMORY_ID` on the runtime for a memory named `CustomerMemory`:
 
 ```bash
 agentcore add memory --name CustomerMemory --strategies SEMANTIC,USER_PREFERENCE
-cp ../part-3-memory/main.py app/CustomerAgent/main.py
+cp -R ../part-3-memory/{agent.py,customer_service_tools.py,system-prompt.md,skills,pyproject.toml,main.py} app/CustomerAgent/
 agentcore deploy
 ```
 
@@ -253,7 +252,7 @@ output() { aws cloudformation describe-stacks --stack-name customer-agent-s3file
   --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
 BUCKET=$(output BucketName)
 AP_ARN=$(output AccessPointArn)
-aws s3 cp --recursive ../part-2-runtime/skills "s3://$BUCKET/customer-agent/skills/"
+aws s3 cp --recursive ../part-4-s3-files/skills "s3://$BUCKET/customer-agent/skills/"
 ```
 
 Add the fields in `part-4-s3-files/runtime-s3files.json` to the runtime in `agentcore/agentcore.json`. The CLI adds the S3 Files permissions to the runtime's execution role. `part-4-s3-files/main.py` is part 3 with one change: `skills_dir=os.environ["SKILLS_DIR"]`.
@@ -265,7 +264,7 @@ jq --arg ap "$AP_ARN" '(.runtimes[] | select(.name == "CustomerAgent")) += {
   filesystemConfigurations: [{s3FilesAccessPoint: {accessPointArn: $ap, mountPath: "/mnt/s3files"}}],
   envVars: [{name: "SKILLS_DIR", value: "/mnt/s3files/skills"}]
 }' agentcore/agentcore.json > agentcore/agentcore.json.new && mv agentcore/agentcore.json.new agentcore/agentcore.json
-cp ../part-4-s3-files/main.py app/CustomerAgent/main.py
+cp -R ../part-4-s3-files/{agent.py,customer_service_tools.py,system-prompt.md,skills,pyproject.toml,main.py} app/CustomerAgent/
 agentcore deploy
 ```
 
