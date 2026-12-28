@@ -336,6 +336,16 @@ aws cloudformation delete-stack --stack-name customer-agent-s3files
 
 The stack keeps the bucket, because a versioned bucket must be emptied first. Empty and delete it in the S3 console. The Runtime log groups also stay; delete them in CloudWatch if you no longer need them.
 
+## What should I change before I use this in production?
+
+This is a demo. Before real customers use it:
+
+- **Actor ID.** The caller sends `actor_id` in the payload, so any caller can read another customer's memory. Derive it from the signed-in user with AgentCore Runtime inbound authentication.
+- **Tools.** `process_refund` is a mock with no authorization check. A real refund tool must verify the caller owns the order and enforce limits in code, not only in the skill text.
+- **Skills bucket.** The skills are the agent's instructions. Whoever can write to the bucket changes how the agent behaves, so give write access only to the support team and keep versioning on.
+- **Network.** PUBLIC network mode lets the runtime reach the internet. The harness sends search queries to the third-party Exa MCP server (`https://mcp.exa.ai/mcp`, no key), so do not put customer data in those prompts.
+- **Bucket.** The template blocks public access, encrypts, versions and requires TLS. Add access logging if your policy asks for it.
+
 ## How do I run the tests?
 
 The tests check the agent, each step's entrypoint (memory isolated by actor ID and session ID, skills folder) and the files the steps pass to the CLI and to CloudFormation. They make no AWS calls.

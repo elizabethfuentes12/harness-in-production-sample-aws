@@ -65,6 +65,10 @@ Part 1 ran for real with CLI 1.6.0 in a demo account, us-east-1:
 
 Parts 2 to 5 ran for real through Kiro (Agent Toolkit for AWS) in the demo account; what Kiro produced is in `prompts.md` ("What Kiro produced in the video"). Checked: the session keeps the conversation after the follow-up fix; memory recalls Sarah's "email, never phone" in a new session and Mike has none; the $10 to $25 skill change in S3 reaches a new session in under a minute with no redeploy; the AgentCore Observability trace of `mike-keyboard-session-000000000000001` has 23 spans, including the memory calls, `lookup_customer`, `get_order_history` and `execute_tool skills`, whose output shows `Location: /mnt/s3files/skills/order-tracking/SKILL.md`. The README's part 4 and 5 session and prompt now match the video. Kiro's exact commands come from its kiro-cli session logs; in part 4 it edited `agent/agent.py` (reads `SKILLS_DIR`), not `main.py`. `infra/s3files.yaml` keeps the bucket on stack deletion (`DeletionPolicy: Retain`).
 
+## License and security review (after 9-Dec-2026)
+
+LICENSE is MIT No Attribution with `Copyright Amazon.com, Inc. or its affiliates`, the same text as the other `*-sample-for-aws` repos. Security review: no secrets or account IDs in the tree or history (fixtures use `111111111111`); cfn-lint clean; bandit only low findings; pip-audit reports 3 CVEs in transitive `opentelemetry-api` / `opentelemetry-propagator-jaeger` 1.44.0 (fixed in 1.45.x), not pinned here. README section "What should I change before I use this in production?" lists the demo-only shortcuts.
+
 ## Diagrams (added after the 9-Dec-2026 run)
 
 Six diagrams in `images/` (architecture and one per part), drawn by `scripts/build_diagrams.py` as plain SVG and rendered to PNG; the README embeds the PNGs (no Mermaid). GitHub repo description and topics were set with `gh repo edit`. Agent skills under `agent/skills/` are untouched on purpose: the video edits the `$10 credit` line.
