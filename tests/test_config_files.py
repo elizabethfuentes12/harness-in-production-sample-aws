@@ -21,12 +21,20 @@ ENV_VAR_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 def test_harness_tool_is_one_remote_mcp_server():
     tools = json.loads((ROOT / "part-1-harness" / "tools.json").read_text())
-    assert tools == [{"type": "remote_mcp", "name": "exa", "config": {"remoteMcp": {"url": "https://mcp.exa.ai/mcp"}}}]
+    assert tools == [
+        {
+            "type": "remote_mcp",
+            "name": "exa",
+            "config": {"remoteMcp": {"url": "https://mcp.exa.ai/mcp"}},
+        }
+    ]
 
 
 def test_harness_has_its_own_product_assistant_instructions():
     prompt = (ROOT / "part-1-harness" / "system-prompt.md").read_text()
-    assert prompt.startswith("You are a product assistant for an online electronics store.")
+    assert prompt.startswith(
+        "You are a product assistant for an online electronics store."
+    )
     assert "part-1-harness/system-prompt.md" in (ROOT / "README.md").read_text()
 
 
@@ -40,11 +48,11 @@ def test_runtime_s3files_fields_match_the_cli_schema():
     (mount,) = fields["filesystemConfigurations"]
     access_point = mount["s3FilesAccessPoint"]
     assert MOUNT_PATH.match(access_point["mountPath"])
-    example_arn = (
-        "arn:aws:s3files:us-east-1:111111111111:file-system/fs-0123456789abcdef0/access-point/fsap-0123456789abcdef0"
-    )
+    example_arn = "arn:aws:s3files:us-east-1:111111111111:file-system/fs-0123456789abcdef0/access-point/fsap-0123456789abcdef0"
     assert S3FILES_ACCESS_POINT_ARN.match(example_arn)
-    assert access_point["accessPointArn"].startswith("<")  # placeholder, filled from the stack output
+    assert access_point["accessPointArn"].startswith(
+        "<"
+    )  # placeholder, filled from the stack output
 
     (env,) = fields["envVars"]
     assert ENV_VAR_NAME.match(env["name"]) and env["name"] == "SKILLS_DIR"
@@ -68,7 +76,10 @@ CloudFormationLoader.add_multi_constructor("!", _cfn_tag)
 
 def _template():
     # CloudFormationLoader subclasses SafeLoader: it only adds tag handlers that return plain dicts.
-    return yaml.load((ROOT / "part-4-s3-files" / "s3files.yaml").read_text(), Loader=CloudFormationLoader)  # noqa: S506
+    return yaml.load(
+        (ROOT / "part-4-s3-files" / "s3files.yaml").read_text(),
+        Loader=CloudFormationLoader,
+    )
 
 
 def test_s3files_stack_creates_the_expected_resources():
@@ -86,11 +97,17 @@ def test_s3files_stack_creates_the_expected_resources():
 def test_bucket_is_private_encrypted_versioned_and_tls_only():
     resources = _template()["Resources"]
     bucket = resources["Bucket"]["Properties"]
-    assert bucket["VersioningConfiguration"] == {"Status": "Enabled"}  # required by S3 Files
+    assert bucket["VersioningConfiguration"] == {
+        "Status": "Enabled"
+    }  # required by S3 Files
     assert all(bucket["PublicAccessBlockConfiguration"].values())
     assert len(bucket["PublicAccessBlockConfiguration"]) == 4
-    assert bucket["BucketEncryption"]["ServerSideEncryptionConfiguration"][0]["ServerSideEncryptionByDefault"]
-    (statement,) = resources["BucketPolicy"]["Properties"]["PolicyDocument"]["Statement"]
+    assert bucket["BucketEncryption"]["ServerSideEncryptionConfiguration"][0][
+        "ServerSideEncryptionByDefault"
+    ]
+    (statement,) = resources["BucketPolicy"]["Properties"]["PolicyDocument"][
+        "Statement"
+    ]
     assert statement["Effect"] == "Deny"
     assert statement["Condition"] == {"Bool": {"aws:SecureTransport": "false"}}
 
@@ -99,7 +116,9 @@ def test_only_s3files_can_assume_the_sync_role_from_this_account():
     role = _template()["Resources"]["S3FilesRole"]["Properties"]
     (trust,) = role["AssumeRolePolicyDocument"]["Statement"]
     assert trust["Principal"] == {"Service": "elasticfilesystem.amazonaws.com"}
-    assert trust["Condition"]["StringEquals"] == {"aws:SourceAccount": {"Ref": "AWS::AccountId"}}
+    assert trust["Condition"]["StringEquals"] == {
+        "aws:SourceAccount": {"Ref": "AWS::AccountId"}
+    }
     for policy in role["Policies"]:
         for statement in policy["PolicyDocument"]["Statement"]:
             assert statement["Effect"] == "Allow"
@@ -116,16 +135,25 @@ def test_readme_copies_every_file_the_agent_needs():
     readme = (ROOT / "README.md").read_text()
     not_copied = {"uv.lock", "README.md", "s3files.yaml", "runtime-s3files.json"}
     for part in PARTS:
-        (files,) = re.findall(rf"cp -R \.\./{part}/\{{([^}}]+)\}} app/CustomerAgent/", readme)
+        (files,) = re.findall(
+            rf"cp -R \.\./{part}/\{{([^}}]+)\}} app/CustomerAgent/", readme
+        )
         needed = {
-            p.name for p in (ROOT / part).iterdir() if not p.name.startswith((".", "__")) and p.name not in not_copied
+            p.name
+            for p in (ROOT / part).iterdir()
+            if not p.name.startswith((".", "__")) and p.name not in not_copied
         }
         assert set(files.split(",")) == needed, part
 
 
 def test_every_part_has_the_same_agent_code_except_main():
     """Parts 2 to 4 each run on their own, so they carry a copy of the agent. The copies must not drift."""
-    for name in ["agent.py", "customer_service_tools.py", "system-prompt.md", "pyproject.toml"]:
+    for name in [
+        "agent.py",
+        "customer_service_tools.py",
+        "system-prompt.md",
+        "pyproject.toml",
+    ]:
         texts = {(ROOT / part / name).read_text() for part in PARTS}
         assert len(texts) == 1, name
     skills = {
@@ -150,11 +178,15 @@ def test_readme_installs_each_step_entrypoint_in_order():
 def test_walkthrough_notebook_matches_the_readme():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("build_notebook", ROOT / "scripts" / "build_notebook.py")
+    spec = importlib.util.spec_from_file_location(
+        "build_notebook", ROOT / "scripts" / "build_notebook.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     current = json.loads((ROOT / "docs" / "walkthrough.ipynb").read_text())
-    assert current == module.build(), "README changed: run python scripts/build_notebook.py"
+    assert current == module.build(), (
+        "README changed: run python scripts/build_notebook.py"
+    )
 
 
 def test_readme_images_exist():

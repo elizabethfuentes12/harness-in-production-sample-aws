@@ -45,7 +45,9 @@ def _fake_create_agent(module, monkeypatch):
 
 
 @pytest.mark.parametrize("step", ["2-runtime", "3-memory", "4-s3-files"])
-def test_every_step_is_an_agentcore_app_with_an_entrypoint(load_step, memory_env, monkeypatch, step):
+def test_every_step_is_an_agentcore_app_with_an_entrypoint(
+    load_step, memory_env, monkeypatch, step
+):
     monkeypatch.setenv("SKILLS_DIR", "/mnt/s3files/skills")
     module = load_step(step)
     assert isinstance(module.app, BedrockAgentCoreApp)
@@ -55,12 +57,18 @@ def test_every_step_is_an_agentcore_app_with_an_entrypoint(load_step, memory_env
 def test_runtime_step_one_agent_keeps_the_conversation(load_step):
     module = load_step("2-runtime")
     module.agent = FakeAgent()
-    assert module.invoke({"prompt": "What are my recent orders?"}) == {"response": "answer 1"}
-    assert module.invoke({"prompt": "Which of those is still on its way?"}) == {"response": "answer 2"}
+    assert module.invoke({"prompt": "What are my recent orders?"}) == {
+        "response": "answer 1"
+    }
+    assert module.invoke({"prompt": "Which of those is still on its way?"}) == {
+        "response": "answer 2"
+    }
     assert module.agent.kwargs == {}  # no memory in step 1
 
 
-def test_memory_step_connects_memory_for_this_customer_and_session(load_step, memory_env, monkeypatch):
+def test_memory_step_connects_memory_for_this_customer_and_session(
+    load_step, memory_env, monkeypatch
+):
     module = load_step("3-memory")
     memories = _fake_memory(module, monkeypatch)
     agents = _fake_create_agent(module, monkeypatch)
@@ -69,7 +77,10 @@ def test_memory_step_connects_memory_for_this_customer_and_session(load_step, me
     module.invoke({"prompt": "Email me, never phone.", "actor_id": "C-1001"}, context)
     module.invoke({"prompt": "Thanks", "actor_id": "C-1001"}, context)
 
-    assert len(agents) == 1 and agents[0].prompts == ["Email me, never phone.", "Thanks"]
+    assert len(agents) == 1 and agents[0].prompts == [
+        "Email me, never phone.",
+        "Thanks",
+    ]
     (memory,) = memories
     assert agents[0].kwargs == {"session_manager": memory}
     config = memory.config
@@ -79,7 +90,10 @@ def test_memory_step_connects_memory_for_this_customer_and_session(load_step, me
         SARAH_SESSION,
     )
     # Default namespaces of the SEMANTIC and USER_PREFERENCE strategies in the AgentCore CLI.
-    assert set(config.retrieval_config) == {"/users/{actorId}/facts", "/users/{actorId}/preferences"}
+    assert set(config.retrieval_config) == {
+        "/users/{actorId}/facts",
+        "/users/{actorId}/preferences",
+    }
     assert memory.region == "us-east-1"
 
 
@@ -97,7 +111,10 @@ def test_s3files_step_reads_skills_from_the_mount(load_step, memory_env, monkeyp
     _fake_memory(module, monkeypatch)
     agents = _fake_create_agent(module, monkeypatch)
 
-    module.invoke({"prompt": "Where is my keyboard?", "actor_id": "C-1002"}, RequestContext(session_id=SARAH_SESSION))
+    module.invoke(
+        {"prompt": "Where is my keyboard?", "actor_id": "C-1002"},
+        RequestContext(session_id=SARAH_SESSION),
+    )
 
     assert agents[0].kwargs["skills_dir"] == "/mnt/s3files/skills"
     assert "session_manager" in agents[0].kwargs

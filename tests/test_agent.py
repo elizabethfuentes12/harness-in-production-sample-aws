@@ -1,9 +1,8 @@
 """The local agent: tools, instructions and skills, without a model call."""
 
-from strands import Agent, AgentSkills
-
 import agent as agent_module
 from customer_service_tools import get_order_history, lookup_customer, process_refund
+from strands import Agent, AgentSkills
 
 SKILLS = ["account-troubleshooting", "order-tracking", "refund-processing"]
 
@@ -13,7 +12,9 @@ def test_tools_return_the_demo_customers_and_orders():
     assert "Mike Chen" in lookup_customer("C-1002")
     assert "[Shipped]" in get_order_history("C-1001")
     assert "[Delayed]" in get_order_history("C-1002")
-    assert process_refund("ORD-5521", 79.99).startswith("Refund of $79.99 processed for order ORD-5521")
+    assert process_refund("ORD-5521", 79.99).startswith(
+        "Refund of $79.99 processed for order ORD-5521"
+    )
 
 
 def _loaded_skills(monkeypatch, **kwargs):
@@ -32,16 +33,25 @@ def _loaded_skills(monkeypatch, **kwargs):
 def test_the_agent_has_instructions_tools_and_skills(monkeypatch):
     agent, skills = _loaded_skills(monkeypatch)
     assert isinstance(agent, Agent)
-    assert "customer service agent for an online electronics store" in agent.system_prompt
+    assert (
+        "customer service agent for an online electronics store" in agent.system_prompt
+    )
     # AgentSkills adds the "skills" tool the model uses to activate a skill.
-    assert set(agent.tool_names) == {"lookup_customer", "get_order_history", "process_refund", "skills"}
+    assert set(agent.tool_names) == {
+        "lookup_customer",
+        "get_order_history",
+        "process_refund",
+        "skills",
+    }
     assert skills == SKILLS
 
 
 def test_skills_can_come_from_another_folder(monkeypatch, tmp_path):
     skill = tmp_path / "order-tracking"
     skill.mkdir()
-    (skill / "SKILL.md").write_text("---\nname: order-tracking\ndescription: Track an order.\n---\nSteps.\n")
+    (skill / "SKILL.md").write_text(
+        "---\nname: order-tracking\ndescription: Track an order.\n---\nSteps.\n"
+    )
     _, skills = _loaded_skills(monkeypatch, skills_dir=tmp_path)
     assert skills == ["order-tracking"]
 

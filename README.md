@@ -325,7 +325,7 @@ This is a demo. Before real customers use it:
 The tests check the agent, each step's entrypoint (memory isolated by actor ID and session ID, skills folder) and the files the steps pass to the CLI and to CloudFormation. They make no AWS calls.
 
 ```bash
-uv run --project part-2-runtime --with pytest --with pyyaml pytest
+uv run --project part-2-runtime --with pytest --with pyyaml pytest tests
 ```
 
 ## License

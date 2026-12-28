@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "part-2-runtime"))  # main.py sits next to agent.py in app/CustomerAgent/
+sys.path.insert(
+    0, str(ROOT / "part-2-runtime")
+)  # main.py sits next to agent.py in app/CustomerAgent/
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +27,9 @@ def load_step():
 
     def load(name):
         path = ROOT / f"part-{name}" / "main.py"
-        spec = importlib.util.spec_from_file_location(f"step_{name.replace('-', '_')}", path)
+        spec = importlib.util.spec_from_file_location(
+            f"step_{name.replace('-', '_')}", path
+        )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module

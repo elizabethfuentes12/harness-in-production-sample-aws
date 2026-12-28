@@ -34,12 +34,22 @@ os.environ["HARNESS_ARN"] = "<harness ARN>"
 
 
 def markdown(text):
-    return {"cell_type": "markdown", "metadata": {}, "source": text.strip("\n").splitlines(keepends=True)}
+    return {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": text.strip("\n").splitlines(keepends=True),
+    }
 
 
 def code(text):
     lines = text.strip("\n").splitlines(keepends=True)
-    return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": lines}
+    return {
+        "cell_type": "code",
+        "metadata": {},
+        "execution_count": None,
+        "outputs": [],
+        "source": lines,
+    }
 
 
 def harness_calls(block):
@@ -52,10 +62,12 @@ def harness_calls(block):
 def build():
     readme = (ROOT / "README.md").read_text()
     body = readme[readme.index(START) : readme.index(END)]
-    body = body.replace("](docs/", "](")  # the notebook sits in docs/, next to images/ and prompts.md
+    body = body.replace(
+        "](docs/", "]("
+    )  # the notebook sits in docs/, next to images/ and prompts.md
     cells = [markdown(INTRO)]
     setup_added = False
-    for chunk in re.split(r"(```[a-z]*\n.*?```\n)", body, flags=re.S):
+    for chunk in re.split(r"(```[a-z]*\n.*?```\n)", body, flags=re.DOTALL):
         if not chunk.strip():
             continue
         if chunk.startswith("```bash") and "part-1-harness/invoke.py" in chunk:
@@ -71,7 +83,13 @@ def build():
                     cells.append(markdown(section))
     return {
         "cells": cells,
-        "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}},
+        "metadata": {
+            "kernelspec": {
+                "display_name": "Python 3",
+                "language": "python",
+                "name": "python3",
+            }
+        },
         "nbformat": 4,
         "nbformat_minor": 5,
     }

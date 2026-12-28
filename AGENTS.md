@@ -15,12 +15,12 @@ Sample for the video "Deploying Agents to The Cloud with Amazon Bedrock AgentCor
 | `scripts/` | `build_notebook.py` (README to notebook), `build_diagrams.py` (diagrams) |
 | `tests/` | Unit tests, no AWS calls |
 
-Keep the repo root short: README, LICENSE, AGENTS.md, one folder per part, plus `docs`, `scripts`, `tests`. Everything a part needs lives in its folder. Tool config is hidden (`.pytest.ini`, `.ruff.toml`). Part 5 has no code.
+Keep the repo root short: README, LICENSE, AGENTS.md, one folder per part, plus `docs`, `scripts`, `tests`. Everything a part needs lives in its folder. Part 5 has no code.
 
 ## Commands
 
 ```bash
-uv run --project part-2-runtime --with pytest --with pyyaml pytest
+uv run --project part-2-runtime --with pytest --with pyyaml pytest tests
 uvx ruff check part-1-harness part-2-runtime part-3-memory part-4-s3-files tests scripts && uvx ruff format --check part-1-harness part-2-runtime part-3-memory part-4-s3-files tests scripts
 python scripts/build_notebook.py   # after any README change
 python scripts/build_diagrams.py   # after editing a diagram (needs rsvg-convert)
@@ -35,6 +35,7 @@ Tested with strands-agents 1.69.0, bedrock-agentcore 1.30.0, aws-opentelemetry-d
 
 ## Conventions and gotchas
 
+- Ruff settings live in `[tool.ruff]` of each part's `pyproject.toml` (line length 120); tests and scripts use ruff defaults.
 - Simple code for a video: every line is explained on screen. No helpers or wrappers; the CLI does the infrastructure (memory, S3 Files IAM, observability).
 - Parts 2 to 4 each run on their own, so the agent code is copied into all three. A test fails if the copies differ: edit part 2, then copy to 3 and 4. The README copies the whole part folder into the CLI project (`cp -R ../part-N-*/{...} app/CustomerAgent/`); tests check each copy list against the folder and the part order.
 - `customer_service_tools.py` and `skills/` come unchanged from `aws-samples/sample-strands-agents-hands-on-workshop` (`samples/05-deploy`). The README edits the `$10 credit` line of the order-tracking skill with `sed`, so do not reword it.

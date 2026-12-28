@@ -10,3 +10,6 @@ dependencies = [
     "bedrock-agentcore[strands-agents] >= 1.30.0, < 2.0.0",
     "strands-agents >= 1.69.0, < 2.0.0",
 ]
+
+[tool.ruff]
+line-length = 120

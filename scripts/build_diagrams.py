@@ -114,23 +114,59 @@ class Svg:
             f'aria-label="{self.title}"><title>{self.title}</title>'
             '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" '
             f'orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="{INK}"/></marker></defs>'
-            f'<rect width="{self.w}" height="{self.h}" fill="#fff"/>' + "".join(self.parts) + "</svg>"
+            f'<rect width="{self.w}" height="{self.h}" fill="#fff"/>'
+            + "".join(self.parts)
+            + "</svg>"
         )
 
 
 def overview():
-    s = Svg(1200, 680, "Architecture: a customer service agent on Amazon Bedrock AgentCore")
+    s = Svg(
+        1200, 680, "Architecture: a customer service agent on Amazon Bedrock AgentCore"
+    )
     s.box(40, 250, 220, 90, "Customer", ("actor ID + session ID",), BLUE)
     s.group(300, 40, 380, 200, "Part 1: AgentCore harness", PURPLE)
-    s.box(330, 85, 320, 60, "AgentCore harness", ("instructions + tool, no agent code",), PURPLE)
+    s.box(
+        330,
+        85,
+        320,
+        60,
+        "AgentCore harness",
+        ("instructions + tool, no agent code",),
+        PURPLE,
+    )
     s.box(330, 160, 320, 60, "Session microVM", ("model + agent loop",), PURPLE)
     s.group(300, 330, 380, 250, "Parts 2 to 4: AgentCore Runtime", ORANGE)
     s.box(330, 375, 320, 60, "AgentCore Runtime", ("one microVM per session",), PURPLE)
-    s.box(330, 465, 320, 90, "Your Strands agent", ("BedrockAgentCoreApp entrypoint", "3 tools, 3 skills"), ORANGE)
+    s.box(
+        330,
+        465,
+        320,
+        90,
+        "Your Strands agent",
+        ("BedrockAgentCoreApp entrypoint", "3 tools, 3 skills"),
+        ORANGE,
+    )
     s.box(800, 85, 300, 60, "Remote MCP tool", ("Exa web search",), GRAY)
-    s.box(800, 240, 300, 80, "AgentCore Memory", ("facts, preferences, summaries",), PURPLE)
+    s.box(
+        800,
+        240,
+        300,
+        80,
+        "AgentCore Memory",
+        ("facts, preferences, summaries",),
+        PURPLE,
+    )
     s.box(800, 460, 300, 80, "S3 Files mount", ("skills as a folder, no VPC",), GREEN)
-    s.box(300, 610, 800, 50, "AgentCore Observability", ("traces, sessions and spans (part 5)",), PINK)
+    s.box(
+        300,
+        610,
+        800,
+        50,
+        "AgentCore Observability",
+        ("traces, sessions and spans (part 5)",),
+        PINK,
+    )
     s.arrow([(260, 295), (280, 295), (280, 115), (330, 115)])
     s.arrow([(260, 295), (280, 295), (280, 405), (330, 405)])
     s.arrow([(490, 435), (490, 465)])
@@ -144,12 +180,36 @@ def overview():
 
 def harness():
     s = Svg(1100, 340, "Part 1: the managed harness")
-    s.box(40, 60, 200, 80, "Config files", ("system-prompt.md", "harness.yaml with tool"), GRAY)
+    s.box(
+        40,
+        60,
+        200,
+        80,
+        "Config files",
+        ("system-prompt.md", "harness.yaml with tool"),
+        GRAY,
+    )
     s.box(40, 200, 200, 80, "Caller", ("agentcore invoke", "--harness"), BLUE)
     s.group(400, 60, 280, 240, "AgentCore harness", PURPLE)
-    s.box(420, 120, 240, 140, "Session microVM", ("model + agent loop", "one per session"), PURPLE)
+    s.box(
+        420,
+        120,
+        240,
+        140,
+        "Session microVM",
+        ("model + agent loop", "one per session"),
+        PURPLE,
+    )
     s.box(800, 40, 240, 70, "Remote MCP tool", ("Exa web search",), GRAY)
-    s.box(800, 190, 240, 110, "Managed memory", ("semantic facts", "summaries per session"), PURPLE)
+    s.box(
+        800,
+        190,
+        240,
+        110,
+        "Managed memory",
+        ("semantic facts", "summaries per session"),
+        PURPLE,
+    )
     s.arrow([(240, 100), (400, 100)])
     s.text(320, 90, "agentcore deploy", 12, fill=INK)
     s.arrow([(240, 240), (420, 240)])
@@ -164,28 +224,74 @@ def runtime():
     s.box(40, 160, 190, 80, "Caller", ("agentcore invoke",), BLUE)
     s.box(310, 160, 220, 80, "AgentCore Runtime", ("routes by session ID",), PURPLE)
     s.group(640, 40, 410, 140, "microVM A", ORANGE)
-    s.box(660, 75, 370, 80, "Module-level agent", ("keeps the conversation of session A",), ORANGE)
+    s.box(
+        660,
+        75,
+        370,
+        80,
+        "Module-level agent",
+        ("keeps the conversation of session A",),
+        ORANGE,
+    )
     s.group(640, 220, 410, 140, "microVM B", ORANGE)
     s.box(660, 255, 370, 80, "New agent", ("no memory of session A",), ORANGE)
     s.arrow([(230, 200), (310, 200)])
-    s.arrow([(530, 190), (585, 190), (585, 115), (660, 115)], "same session ID", lx=585, ly=152)
-    s.arrow([(530, 210), (585, 210), (585, 295), (660, 295)], "new session ID", lx=585, ly=252)
+    s.arrow(
+        [(530, 190), (585, 190), (585, 115), (660, 115)],
+        "same session ID",
+        lx=585,
+        ly=152,
+    )
+    s.arrow(
+        [(530, 210), (585, 210), (585, 295), (660, 295)],
+        "new session ID",
+        lx=585,
+        ly=252,
+    )
     return s
 
 
 def memory():
     s = Svg(1240, 460, "Part 3: AgentCore Memory keyed by actor ID and session ID")
     s.box(40, 190, 200, 80, "Caller", ("prompt + actor_id",), BLUE)
-    s.box(300, 160, 300, 140, "Agent in its microVM", ("Strands agent", "AgentCoreMemorySessionManager"), ORANGE)
+    s.box(
+        300,
+        160,
+        300,
+        140,
+        "Agent in its microVM",
+        ("Strands agent", "AgentCoreMemorySessionManager"),
+        ORANGE,
+    )
     s.group(700, 30, 500, 400, "AgentCore Memory (CustomerMemory)", PURPLE)
     s.box(740, 80, 420, 70, "Events", ("the conversation, per session ID",), PURPLE)
-    s.box(740, 195, 420, 70, "Extraction", ("SEMANTIC, USER_PREFERENCE", "asynchronous: a minute or more"), PURPLE)
-    s.box(740, 310, 420, 90, "Long-term records", ("/users/{actorId}/facts", "/users/{actorId}/preferences"), PURPLE)
+    s.box(
+        740,
+        195,
+        420,
+        70,
+        "Extraction",
+        ("SEMANTIC, USER_PREFERENCE", "asynchronous: a minute or more"),
+        PURPLE,
+    )
+    s.box(
+        740,
+        310,
+        420,
+        90,
+        "Long-term records",
+        ("/users/{actorId}/facts", "/users/{actorId}/preferences"),
+        PURPLE,
+    )
     s.arrow([(240, 230), (300, 230)])
-    s.arrow([(600, 190), (650, 190), (650, 115), (740, 115)], "save events", lx=650, ly=152)
+    s.arrow(
+        [(600, 190), (650, 190), (650, 115), (740, 115)], "save events", lx=650, ly=152
+    )
     s.arrow([(950, 150), (950, 195)])
     s.arrow([(950, 265), (950, 310)])
-    s.arrow([(740, 355), (650, 355), (650, 270), (600, 270)], "retrieve", lx=650, ly=312)
+    s.arrow(
+        [(740, 355), (650, 355), (650, 270), (600, 270)], "retrieve", lx=650, ly=312
+    )
     s.text(450, 330, "A new session of the same actor", 13)
     s.text(450, 350, "retrieves the records", 13)
     return s
@@ -206,14 +312,28 @@ def s3files():
     s.arrow([(1090, 180), (1090, 250)], "new session", lx=1090, ly=215)
     s.text(40, 250, "PUBLIC network mode, platform version V2 (preview)", 13, "start")
     s.text(40, 274, "The skill is read when a session's agent is created:", 13, "start")
-    s.text(40, 296, "an edit in S3 applies to the next new session, no redeploy.", 13, "start")
+    s.text(
+        40,
+        296,
+        "an edit in S3 applies to the next new session, no redeploy.",
+        13,
+        "start",
+    )
     return s
 
 
 def observability():
     s = Svg(1200, 330, "Part 5: built-in observability")
     s.box(40, 80, 260, 90, "Strands agent", ("emits OpenTelemetry spans",), ORANGE)
-    s.box(350, 80, 230, 90, "ADOT", ("aws-opentelemetry-distro", "in pyproject.toml"), GRAY)
+    s.box(
+        350,
+        80,
+        230,
+        90,
+        "ADOT",
+        ("aws-opentelemetry-distro", "in pyproject.toml"),
+        GRAY,
+    )
     s.box(630, 80, 230, 90, "CloudWatch", ("Transaction Search",), PINK)
     s.box(910, 80, 260, 90, "AgentCore Observability", ("Sessions and traces",), PINK)
     s.arrow([(300, 125), (350, 125)])
@@ -240,5 +360,8 @@ if __name__ == "__main__":
     for name, build in DIAGRAMS.items():
         svg = OUT / f"{name}.svg"
         svg.write_text(build().render())
-        subprocess.run(["rsvg-convert", "-z", "2", "-o", str(OUT / f"{name}.png"), str(svg)], check=True)  # noqa: S603, S607
+        subprocess.run(
+            ["rsvg-convert", "-z", "2", "-o", str(OUT / f"{name}.png"), str(svg)],
+            check=True,
+        )
         print("wrote", name)
