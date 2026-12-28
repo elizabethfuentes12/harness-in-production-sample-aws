@@ -6,7 +6,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
-agent/uv.lock
+part-2-runtime/uv.lock
 # Local secrets and scratch files
 .env
 .env.local

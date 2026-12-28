@@ -107,10 +107,10 @@ def test_s3files_step_changes_only_the_skills_folder():
     """Step 3 is step 2 plus the skills_dir argument, so the video can show it as one small diff."""
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "steps"
+    root = Path(__file__).resolve().parents[1]
 
     def body(step):
-        return (root / step / "main.py").read_text().split('"""', 2)[2]
+        return (root / f"part-{step}" / "main.py").read_text().split('"""', 2)[2]
 
     step2 = body("3-memory").replace(
         'agent = create_agent(session_manager=connect_memory(payload["actor_id"], context.session_id))',

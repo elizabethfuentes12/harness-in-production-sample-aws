@@ -7,10 +7,10 @@ Standing an agent up locally is fast. Production is where the work explodes: the
 
 | Part | Code | What you add | What you see |
 |---|---|---|---|
-| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `harness/system-prompt.md`, `harness.yaml` tools | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
-| [2. Your own agent on Runtime](#how-do-i-deploy-my-own-agent-to-agentcore-runtime) | `agent/agent.py`, `steps/2-runtime/main.py` | `BedrockAgentCoreApp` and an entrypoint | Sarah (`C-1001`) asks about her orders in the cloud; a new session forgets her |
-| [3. Memory](#how-does-my-agent-remember-a-customer-across-sessions) | `steps/3-memory/main.py` | AgentCore Memory, isolated by actor ID and session ID | A new session recalls Sarah's preference; Mike (`C-1002`) has none |
-| [4. S3 Files](#how-do-i-change-a-skill-without-redeploying) | `steps/4-s3-files/main.py` | Skills on an S3 Files mount, no VPC | The support team edits a skill in S3; the next session follows it |
+| [1. Managed harness](#how-do-i-run-an-agent-without-writing-agent-code) | `part-1-harness/system-prompt.md`, `harness.yaml` tools | A product assistant as an AgentCore harness: instructions and one MCP tool | An agent with no agent code, and managed AgentCore Memory |
+| [2. Your own agent on Runtime](#how-do-i-deploy-my-own-agent-to-agentcore-runtime) | `part-2-runtime/agent.py`, `part-2-runtime/main.py` | `BedrockAgentCoreApp` and an entrypoint | Sarah (`C-1001`) asks about her orders in the cloud; a new session forgets her |
+| [3. Memory](#how-does-my-agent-remember-a-customer-across-sessions) | `part-3-memory/main.py` | AgentCore Memory, isolated by actor ID and session ID | A new session recalls Sarah's preference; Mike (`C-1002`) has none |
+| [4. S3 Files](#how-do-i-change-a-skill-without-redeploying) | `part-4-s3-files/main.py` | Skills on an S3 Files mount, no VPC | The support team edits a skill in S3; the next session follows it |
 | [5. Observability](#how-do-i-see-what-my-agent-did) | none | Nothing: it is built in | Mike's session as a trace |
 
 ## What do I need before I start?
@@ -31,7 +31,7 @@ Each step creates AWS resources that cost money. [Clean up](#how-do-i-remove-eve
 
 From the repository root.
 
-An agent is a model plus its harness: the loop, the tools, the memory and the environment around the model. With the [AgentCore harness](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html) you write no agent code: you declare the agent and AgentCore runs it, each session in its own microVM. This one is a product assistant for the store: its instructions are in `harness/system-prompt.md` and its one tool is the remote MCP server in `harness/tools.json`.
+An agent is a model plus its harness: the loop, the tools, the memory and the environment around the model. With the [AgentCore harness](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html) you write no agent code: you declare the agent and AgentCore runs it, each session in its own microVM. This one is a product assistant for the store: its instructions are in `part-1-harness/system-prompt.md` and its one tool is the remote MCP server in `part-1-harness/tools.json`.
 
 This sample uses the AgentCore CLI. You can also use the AgentCore console, the AWS SDKs, or infrastructure as code (AWS CloudFormation, AWS CDK, Terraform; see the [infrastructure as code samples](https://github.com/awslabs/agentcore-samples/tree/main/04-infrastructure-as-code)).
 
@@ -42,10 +42,10 @@ This sample uses the AgentCore CLI. You can also use the AgentCore console, the 
 agentcore create --name StoreHarness
 cd StoreHarness
 agentcore add harness --name store
-cp ../harness/system-prompt.md app/store/system-prompt.md   # or write the instructions in that file
+cp ../part-1-harness/system-prompt.md app/store/system-prompt.md   # or write the instructions in that file
 ```
 
-`agentcore add harness` adds the harness to `agentcore/agentcore.json` and writes `app/store/system-prompt.md` (a generic "You are a helpful assistant") and `app/store/harness.yaml` (model, tools, memory and the other settings, each with a commented example). In `app/store/harness.yaml`, replace `tools: []` with the web search MCP server (the same tool as `harness/tools.json`):
+`agentcore add harness` adds the harness to `agentcore/agentcore.json` and writes `app/store/system-prompt.md` (a generic "You are a helpful assistant") and `app/store/harness.yaml` (model, tools, memory and the other settings, each with a commented example). In `app/store/harness.yaml`, replace `tools: []` with the web search MCP server (the same tool as `part-1-harness/tools.json`):
 
 ```yaml
 tools:
@@ -68,20 +68,20 @@ cd ..
 
 The harness also gets managed AgentCore Memory, which lets it remember a user after a session ends. **Short-term memory** keeps the events of one conversation; **long-term memory** extracts what lasts, like facts and preferences. AgentCore Memory isolates both by two IDs: the **actor** (the user) and the **session** (the conversation). Events are stored under the actor ID and session ID; long-term records under the actor ID.
 
-To test it across sessions, the harness needs the actor ID. The AgentCore CLI sends none (its `--user-id` is separate from the memory actor ID), so `harness/invoke.py` calls `InvokeHarness` from the AWS SDK with `actorId`, as the [harness memory docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) do. It needs the harness ARN, which `agentcore status --json` prints:
+To test it across sessions, the harness needs the actor ID. The AgentCore CLI sends none (its `--user-id` is separate from the memory actor ID), so `part-1-harness/invoke.py` calls `InvokeHarness` from the AWS SDK with `actorId`, as the [harness memory docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) do. It needs the harness ARN, which `agentcore status --json` prints:
 
 ```bash
 export HARNESS_ARN=$(cd StoreHarness && agentcore status --json | jq -r '.resources[0].arn')
-uv run --project agent python harness/invoke.py sarah sarah-laptop-session-0000000000000001 \
+uv run --project part-2-runtime python part-1-harness/invoke.py sarah sarah-laptop-session-0000000000000001 \
   "I use a MacBook Air with only USB-C ports."
 ```
 
 Long-term memory extraction is an asynchronous process that runs in the background: it may take a minute or more before a new conversation is available ([save and retrieve insights](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/long-term-saving-and-retrieving-insights.html)). Then ask in a new session as Sarah, and as Mike:
 
 ```bash
-uv run --project agent python harness/invoke.py sarah sarah-hub-session-00000000000000001 \
+uv run --project part-2-runtime python part-1-harness/invoke.py sarah sarah-hub-session-00000000000000001 \
   "Which USB-C hub should I buy for my laptop?"
-uv run --project agent python harness/invoke.py mike mike-hub-session-000000000000000001 \
+uv run --project part-2-runtime python part-1-harness/invoke.py mike mike-hub-session-000000000000000001 \
   "Which USB-C hub should I buy for my laptop?"
 ```
 
@@ -98,15 +98,15 @@ Docs: [harness tools](https://docs.aws.amazon.com/bedrock-agentcore/latest/devgu
 
 ## How do I deploy my own agent to AgentCore Runtime?
 
-`agent/agent.py` is a customer service agent for an online electronics store, built with [Strands Agents](https://strandsagents.com). It has customer service instructions, three tools and three skills. A skill is a markdown file with instructions for one task; the agent activates the one it needs. The order-tracking skill offers a $10 credit when an order is late.
+`part-2-runtime/agent.py` is a customer service agent for an online electronics store, built with [Strands Agents](https://strandsagents.com). It has customer service instructions, three tools and three skills. A skill is a markdown file with instructions for one task; the agent activates the one it needs. The order-tracking skill offers a $10 credit when an order is late.
 
 ```bash
-cd agent
+cd part-2-runtime
 uv run python agent.py "Hi, I am customer C-1001. What are my recent orders?"
 cd ..
 ```
 
-To host it, the only code change is the entrypoint. `BedrockAgentCoreApp` creates the runtime app (the HTTP server that AgentCore Runtime calls, see the [HTTP protocol contract](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-http-protocol-contract.html)), `@app.entrypoint` marks the function that receives each request, and `app.run()` runs the same file locally. That is all of `steps/2-runtime/main.py`:
+To host it, the only code change is the entrypoint. `BedrockAgentCoreApp` creates the runtime app (the HTTP server that AgentCore Runtime calls, see the [HTTP protocol contract](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-http-protocol-contract.html)), `@app.entrypoint` marks the function that receives each request, and `app.run()` runs the same file locally. That is all of `part-2-runtime/main.py`:
 
 ```python
 app = BedrockAgentCoreApp()
@@ -146,8 +146,8 @@ Add a runtime. The CLI writes it into `agentcore.json` (`"build": "CodeZip"`, `"
 
 ```bash
 agentcore add runtime --name CustomerAgent --language python --protocol HTTP --platform-version V2
-cp -R ../agent/{agent.py,customer_service_tools.py,system-prompt.md,skills,pyproject.toml} app/CustomerAgent/
-cp ../steps/2-runtime/main.py app/CustomerAgent/main.py
+cp -R ../part-2-runtime/{agent.py,customer_service_tools.py,system-prompt.md,skills,pyproject.toml} app/CustomerAgent/
+cp ../part-2-runtime/main.py app/CustomerAgent/main.py
 (cd app/CustomerAgent && uv sync)
 agentcore dev
 ```
@@ -194,7 +194,7 @@ Add AgentCore Memory, which the harness had in part 1. Here the actor is the cus
 ![Part 3: the agent saves events to AgentCore Memory, which extracts long-term records the agent retrieves](docs/images/part3-memory.png)
 
 
-`steps/3-memory/main.py` is part 2 plus a session manager. The agent is created on the first request of the session, because the memory needs the actor ID (from the payload) and the session ID (from the request context):
+`part-3-memory/main.py` is part 2 plus a session manager. The agent is created on the first request of the session, because the memory needs the actor ID (from the payload) and the session ID (from the request context):
 
 ```python
 @app.entrypoint
@@ -210,7 +210,7 @@ Add the memory and the new entrypoint. The CLI sets `MEMORY_CUSTOMERMEMORY_ID` o
 
 ```bash
 agentcore add memory --name CustomerMemory --strategies SEMANTIC,USER_PREFERENCE
-cp ../steps/3-memory/main.py app/CustomerAgent/main.py
+cp ../part-3-memory/main.py app/CustomerAgent/main.py
 agentcore deploy
 ```
 
@@ -247,16 +247,16 @@ The skills ship inside the code package, so changing a policy (like the credit f
 Create the bucket, the file system and the access point, and upload the skills:
 
 ```bash
-aws cloudformation deploy --template-file ../infra/s3files.yaml \
+aws cloudformation deploy --template-file ../part-4-s3-files/s3files.yaml \
   --stack-name customer-agent-s3files --capabilities CAPABILITY_IAM
 output() { aws cloudformation describe-stacks --stack-name customer-agent-s3files \
   --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
 BUCKET=$(output BucketName)
 AP_ARN=$(output AccessPointArn)
-aws s3 cp --recursive ../agent/skills "s3://$BUCKET/customer-agent/skills/"
+aws s3 cp --recursive ../part-2-runtime/skills "s3://$BUCKET/customer-agent/skills/"
 ```
 
-Add the fields in `infra/runtime-s3files.json` to the runtime in `agentcore/agentcore.json`. The CLI adds the S3 Files permissions to the runtime's execution role. `steps/4-s3-files/main.py` is part 3 with one change: `skills_dir=os.environ["SKILLS_DIR"]`.
+Add the fields in `part-4-s3-files/runtime-s3files.json` to the runtime in `agentcore/agentcore.json`. The CLI adds the S3 Files permissions to the runtime's execution role. `part-4-s3-files/main.py` is part 3 with one change: `skills_dir=os.environ["SKILLS_DIR"]`.
 
 ```bash
 jq --arg ap "$AP_ARN" '(.runtimes[] | select(.name == "CustomerAgent")) += {
@@ -265,7 +265,7 @@ jq --arg ap "$AP_ARN" '(.runtimes[] | select(.name == "CustomerAgent")) += {
   filesystemConfigurations: [{s3FilesAccessPoint: {accessPointArn: $ap, mountPath: "/mnt/s3files"}}],
   envVars: [{name: "SKILLS_DIR", value: "/mnt/s3files/skills"}]
 }' agentcore/agentcore.json > agentcore/agentcore.json.new && mv agentcore/agentcore.json.new agentcore/agentcore.json
-cp ../steps/4-s3-files/main.py app/CustomerAgent/main.py
+cp ../part-4-s3-files/main.py app/CustomerAgent/main.py
 agentcore deploy
 ```
 
@@ -287,7 +287,7 @@ Docs: [file system configurations for AgentCore Runtime](https://docs.aws.amazon
 
 ## How do I see what my agent did?
 
-No tracing code to add, but one dependency must be in place before the deploy. Strands emits OpenTelemetry traces on its own; AgentCore collects them only when the AWS Distro for OpenTelemetry (ADOT) is in the agent's dependencies. `agent/pyproject.toml` already lists `aws-opentelemetry-distro`, so `agentcore deploy` runs the agent under ADOT and turns on CloudWatch Transaction Search. For LangChain, LlamaIndex, CrewAI or the OpenAI Agents SDK, see [third-party frameworks on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/acv-third-party-frameworks-on-runtime.html).
+No tracing code to add, but one dependency must be in place before the deploy. Strands emits OpenTelemetry traces on its own; AgentCore collects them only when the AWS Distro for OpenTelemetry (ADOT) is in the agent's dependencies. `part-2-runtime/pyproject.toml` already lists `aws-opentelemetry-distro`, so `agentcore deploy` runs the agent under ADOT and turns on CloudWatch Transaction Search. For LangChain, LlamaIndex, CrewAI or the OpenAI Agents SDK, see [third-party frameworks on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/acv-third-party-frameworks-on-runtime.html).
 
 ![Part 5: Strands spans flow through ADOT and CloudWatch Transaction Search to AgentCore Observability](docs/images/part5-observability.png)
 
@@ -326,7 +326,7 @@ This is a demo. Before real customers use it:
 The tests check the agent, each step's entrypoint (memory isolated by actor ID and session ID, skills folder) and the files the steps pass to the CLI and to CloudFormation. They make no AWS calls.
 
 ```bash
-uv run --project agent --with pytest --with pyyaml pytest
+uv run --project part-2-runtime --with pytest --with pyyaml pytest
 ```
 
 ## License

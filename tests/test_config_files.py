@@ -20,18 +20,18 @@ ENV_VAR_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def test_harness_tool_is_one_remote_mcp_server():
-    tools = json.loads((ROOT / "harness" / "tools.json").read_text())
+    tools = json.loads((ROOT / "part-1-harness" / "tools.json").read_text())
     assert tools == [{"type": "remote_mcp", "name": "exa", "config": {"remoteMcp": {"url": "https://mcp.exa.ai/mcp"}}}]
 
 
 def test_harness_has_its_own_product_assistant_instructions():
-    prompt = (ROOT / "harness" / "system-prompt.md").read_text()
+    prompt = (ROOT / "part-1-harness" / "system-prompt.md").read_text()
     assert prompt.startswith("You are a product assistant for an online electronics store.")
-    assert "harness/system-prompt.md" in (ROOT / "README.md").read_text()
+    assert "part-1-harness/system-prompt.md" in (ROOT / "README.md").read_text()
 
 
 def test_runtime_s3files_fields_match_the_cli_schema():
-    fields = json.loads((ROOT / "infra" / "runtime-s3files.json").read_text())
+    fields = json.loads((ROOT / "part-4-s3-files" / "runtime-s3files.json").read_text())
 
     # The CLI accepts an S3 Files access point only in VPC mode or in PUBLIC mode on V2.
     assert fields["platformVersion"] == "V2"
@@ -68,7 +68,7 @@ CloudFormationLoader.add_multi_constructor("!", _cfn_tag)
 
 def _template():
     # CloudFormationLoader subclasses SafeLoader: it only adds tag handlers that return plain dicts.
-    return yaml.load((ROOT / "infra" / "s3files.yaml").read_text(), Loader=CloudFormationLoader)  # noqa: S506
+    return yaml.load((ROOT / "part-4-s3-files" / "s3files.yaml").read_text(), Loader=CloudFormationLoader)  # noqa: S506
 
 
 def test_s3files_stack_creates_the_expected_resources():
@@ -114,16 +114,20 @@ def test_readme_uploads_skills_under_the_file_system_prefix():
 
 def test_readme_copies_every_file_the_agent_needs():
     readme = (ROOT / "README.md").read_text()
-    (files,) = re.findall(r"cp -R \.\./agent/\{([^}]+)\} app/CustomerAgent/", readme)
+    (files,) = re.findall(r"cp -R \.\./part-2-runtime/\{([^}]+)\} app/CustomerAgent/", readme)
     copied = set(files.split(","))
-    needed = {p.name for p in (ROOT / "agent").iterdir() if not p.name.startswith((".", "__")) and p.name != "uv.lock"}
+    needed = {
+        p.name
+        for p in (ROOT / "part-2-runtime").iterdir()
+        if not p.name.startswith((".", "__")) and p.name not in ("uv.lock", "main.py")
+    }
     assert copied == needed
 
 
 def test_readme_installs_each_step_entrypoint_in_order():
     readme = (ROOT / "README.md").read_text()
-    steps = re.findall(r"cp \.\./steps/([\w-]+)/main\.py app/CustomerAgent/main\.py", readme)
-    assert steps == ["2-runtime", "3-memory", "4-s3-files"]
+    steps = re.findall(r"cp \.\./(part-[\w-]+)/main\.py app/CustomerAgent/main\.py", readme)
+    assert steps == ["part-2-runtime", "part-3-memory", "part-4-s3-files"]
 
 
 def test_walkthrough_notebook_matches_the_readme():

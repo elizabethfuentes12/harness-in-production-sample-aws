@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "agent"))  # main.py sits next to agent.py in app/CustomerAgent/
+sys.path.insert(0, str(ROOT / "part-2-runtime"))  # main.py sits next to agent.py in app/CustomerAgent/
 
 
 @pytest.fixture(autouse=True)
@@ -21,10 +21,10 @@ def aws_env(monkeypatch):
 
 @pytest.fixture
 def load_step():
-    """Import steps/<name>/main.py as a fresh module."""
+    """Import part-<name>/main.py as a fresh module."""
 
     def load(name):
-        path = ROOT / "steps" / name / "main.py"
+        path = ROOT / f"part-{name}" / "main.py"
         spec = importlib.util.spec_from_file_location(f"step_{name.replace('-', '_')}", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

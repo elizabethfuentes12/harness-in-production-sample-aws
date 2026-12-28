@@ -2,7 +2,7 @@
 
 Markdown and terminal commands (```bash) become markdown cells to copy into a terminal,
 as in the Strands workshop notebook: the AgentCore CLI is interactive and runs in a terminal.
-The harness memory test (harness/invoke.py) becomes runnable Python cells.
+The harness memory test (part-1-harness/invoke.py) becomes runnable Python cells.
 
     python scripts/build_notebook.py
 """
@@ -23,7 +23,7 @@ Every command of the README, part by part. Run the `bash` blocks in a **terminal
 
 HARNESS_SETUP = """import sys
 
-sys.path.insert(0, "harness")
+sys.path.insert(0, "part-1-harness")
 from invoke import ask  # noqa: E402
 
 # Paste the harness ARN from `agentcore status --json` (run it in StoreHarness/).
@@ -43,7 +43,7 @@ def code(text):
 
 
 def harness_calls(block):
-    """Turn `uv run ... harness/invoke.py <actor> <session> "<prompt>"` lines into ask() calls."""
+    """Turn `uv run ... part-1-harness/invoke.py <actor> <session> "<prompt>"` lines into ask() calls."""
     joined = block.replace("\\\n", " ")
     calls = re.findall(r'harness/invoke\.py (\S+) (\S+)\s+"([^"]+)"', joined)
     return "\n".join(f"ask({a!r}, {s!r}, {p!r})" for a, s, p in calls)
@@ -58,7 +58,7 @@ def build():
     for chunk in re.split(r"(```[a-z]*\n.*?```\n)", body, flags=re.S):
         if not chunk.strip():
             continue
-        if chunk.startswith("```bash") and "harness/invoke.py" in chunk:
+        if chunk.startswith("```bash") and "part-1-harness/invoke.py" in chunk:
             if not setup_added:
                 cells.append(code(HARNESS_SETUP))
                 setup_added = True
